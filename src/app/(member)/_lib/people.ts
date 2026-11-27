@@ -30,34 +30,48 @@ function samplePerson(person: FamilyMember): PublicPerson {
 }
 
 /**
- * Every active member, as members see each other (`GET /users`), for the
- * search palette. Deactivated people are not in it.
+ * Every active member, as members see each other (`GET /users`), every page
+ * of it. Deactivated people are not in it. The search palette and the
+ * birthdays page both read it, and `cache` makes that one walk a request.
  *
- * The palette is a convenience, so a backend that cannot be asked leaves
- * it without people rather than breaking the page around it.
+ * Throws when the backend cannot be asked: each reader decides what that
+ * means for its page.
  */
-export const loadDirectory = cache(async (): Promise<DirectoryEntry[]> => {
+export const loadPeople = cache(async (): Promise<PublicPerson[]> => {
   const mode = authMode();
-  if (mode === "fixture") return sampleDirectory();
+  if (mode === "fixture") {
+    return FAMILY_REGISTER.filter((one) => one.status !== "deactivated").map(
+      samplePerson,
+    );
+  }
   if (mode === "off") return [];
 
+  const auth = await apiAuth();
+  const people: PublicPerson[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const batch = await usersService.directory(
+      { page, limit: PAGE_SIZE },
+      auth,
+    );
+    people.push(...batch.items.map(personFromPublic));
+    if (people.length >= batch.total || batch.items.length < PAGE_SIZE) break;
+  }
+  return people;
+});
+
+/**
+ * The directory, for the search palette. The palette is a convenience, so a
+ * backend that cannot be asked leaves it without people rather than
+ * breaking the page around it.
+ */
+export const loadDirectory = cache(async (): Promise<DirectoryEntry[]> => {
+  if (authMode() === "fixture") return sampleDirectory();
   try {
-    const auth = await apiAuth();
-    const people: DirectoryEntry[] = [];
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const batch = await usersService.directory(
-        { page, limit: PAGE_SIZE },
-        auth,
-      );
-      for (const user of batch.items) {
-        const one = personFromPublic(user);
-        people.push({ id: one.id, name: one.fullName, branch: one.branch });
-      }
-      if (people.length >= batch.total || batch.items.length < PAGE_SIZE) {
-        break;
-      }
-    }
-    return people;
+    return (await loadPeople()).map((one) => ({
+      id: one.id,
+      name: one.fullName,
+      branch: one.branch,
+    }));
   } catch {
     return [];
   }

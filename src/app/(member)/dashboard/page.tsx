@@ -7,8 +7,7 @@ import { PopularArticles } from "@/features/blogs/components/PopularArticles";
 import { BirthdaysPanel } from "@/features/birthdays/components/BirthdaysPanel";
 import { ProfileNudge } from "@/features/profile/components/ProfileNudge";
 import { loadMyAccount } from "@/app/(member)/_lib/my-account";
-import { registerCelebrants } from "../_lib/birthdays";
-import { todayAndNext } from "@/features/birthdays/data";
+import { loadUpcoming } from "../_lib/birthdays";
 import { SubFamilyTrinity } from "@/features/families/components/SubFamilyTrinity";
 
 export const metadata: Metadata = {
@@ -33,8 +32,10 @@ export const metadata: Metadata = {
  * from `lg` up.
  */
 export default async function DashboardPage() {
-  const account = await loadMyAccount();
-  const { today, upcoming } = todayAndNext(registerCelebrants(), new Date());
+  const [account, upcoming] = await Promise.all([
+    loadMyAccount(),
+    loadUpcoming(),
+  ]);
 
   return (
     <div className="space-y-10">
@@ -50,11 +51,7 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 md:gap-8 lg:grid-cols-[minmax(0,1fr)_370px]">
         <PopularArticles className="order-2 lg:order-1" />
-        <BirthdaysPanel
-          today={today}
-          upcoming={upcoming}
-          className="order-1 lg:order-2"
-        />
+        <BirthdaysPanel upcoming={upcoming} className="order-1 lg:order-2" />
       </div>
 
       <SubFamilyTrinity />

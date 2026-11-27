@@ -2,10 +2,11 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Heart, PartyPopper, X } from "lucide-react";
+import { sendWish } from "@/app/actions/wishes";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
-
-const MAX_LENGTH = 280;
+import { WISH_MAX_LENGTH } from "../schemas";
 
 /** The family's own palette, read from the tokens so the burst matches. */
 const CONFETTI_TOKENS = [
@@ -24,6 +25,7 @@ function confettiColours(): string[] {
 }
 
 export interface WishTarget {
+  id: string;
   name: string;
   subfamily: string;
 }
@@ -40,8 +42,11 @@ const presets = (target: WishTarget) => [
  * family's prepared wishes or write your own, then send — and the page
  * answers with a burst of confetti in the family's colours.
  *
- * There is no messaging service yet, so a sent wish is kept on this device
- * and the dialog says so plainly; it does not claim the wish was delivered.
+ * The wish goes to the backend (`POST /wishes`), which allows one per
+ * person per birthday. A refusal is shown in its own words; one that says
+ * they were already wished still counts as sent, so the page can mark it.
+ * Closing the dialog does not stop a wish on its way, so its answer is a
+ * toast instead, and never shows in a dialog opened for somebody else.
  * Confetti is skipped for anyone who asked for reduced motion.
  */
 export function WishDialog({
@@ -51,21 +56,30 @@ export function WishDialog({
 }: {
   target: WishTarget | null;
   onClose: () => void;
-  onSent: (target: WishTarget, message: string) => void;
+  onSent: (target: WishTarget) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [choice, setChoice] = useState<number | "own" | null>(null);
   const [own, setOwn] = useState("");
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const groupName = useId();
+  const toast = useToast();
+  /* Which opening of the dialog this is, so an answer knows whether the
+     one it was asked from is still on screen. */
+  const opening = useRef(0);
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
+    opening.current += 1;
     if (target && !element.open) {
       setChoice(null);
       setOwn("");
-      setSent(false);
+      setSent(null);
+      setRefused(null);
+      setSending(false);
       element.showModal();
     }
     if (!target && element.open) element.close();
@@ -82,9 +96,28 @@ export function WishDialog({
         : (options[choice] ?? "");
 
   const send = async () => {
-    if (!message) return;
-    onSent(target, message);
-    setSent(true);
+    if (!message || sending) return;
+    setSending(true);
+    setRefused(null);
+    const asked = opening.current;
+    const outcome = await sendWish(target.id, message);
+    if (opening.current !== asked) {
+      if (outcome.ok || outcome.alreadyWished) onSent(target);
+      toast({
+        message: outcome.ok
+          ? outcome.message
+          : `Your wish to ${target.name}: ${outcome.message}`,
+      });
+      return;
+    }
+    setSending(false);
+    if (!outcome.ok) {
+      setRefused(outcome.message);
+      if (outcome.alreadyWished) onSent(target);
+      return;
+    }
+    onSent(target);
+    setSent(outcome.message);
 
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       /* Fetched when the first wish is sent, not with the page: most visits
@@ -132,7 +165,7 @@ export function WishDialog({
           <PartyPopper aria-hidden className="text-celebration-gold size-8" />
           <h2 id="wish-title" className="text-h3-m mt-3">
             {sent
-              ? `Wish saved for ${target.name}`
+              ? `Wish sent to ${target.name}`
               : `Send ${target.name} a wish`}
           </h2>
           <p className="text-body-sm text-surface/75 mt-1">
@@ -150,10 +183,7 @@ export function WishDialog({
                 aria-hidden
                 className="text-brand mt-0.5 size-4 shrink-0"
               />
-              <span role="status">
-                Kept on this device. It will reach {target.name} once family
-                messaging is connected.
-              </span>
+              <span role="status">{sent}</span>
             </p>
             <Button
               variant="brand"
@@ -168,7 +198,7 @@ export function WishDialog({
             className="px-6 py-6"
             onSubmit={(event) => {
               event.preventDefault();
-              send();
+              void send();
             }}
           >
             <fieldset>
@@ -229,26 +259,32 @@ export function WishDialog({
                   id="own-wish"
                   autoFocus
                   rows={3}
-                  maxLength={MAX_LENGTH}
+                  maxLength={WISH_MAX_LENGTH}
                   value={own}
                   onChange={(event) => setOwn(event.target.value)}
                   placeholder={`Write something for ${target.name}…`}
                   className="border-member-border text-body-sm focus-visible:outline-brand w-full resize-none rounded-lg border p-3.5"
                 />
                 <p className="text-caption-sm text-muted mt-1 text-right tabular-nums">
-                  {own.length} / {MAX_LENGTH}
+                  {own.length} / {WISH_MAX_LENGTH}
                 </p>
               </div>
+            ) : null}
+
+            {refused ? (
+              <p role="alert" className="text-body-sm text-danger mt-4">
+                {refused}
+              </p>
             ) : null}
 
             <Button
               type="submit"
               variant="brand"
               className="mt-6 w-full"
-              disabled={!message}
+              disabled={!message || sending}
             >
               <Heart aria-hidden className="size-4" />
-              Send wish
+              {sending ? "Sending…" : "Send wish"}
             </Button>
           </form>
         )}
