@@ -2304,5 +2304,9 @@ notifications, branch mottos, the tree's copy. Post drafts live on the device.
   Server actions also need `serverActions.bodySizeLimit` raised.
 - **Neon cold starts.** The first query after idle is slow; keep the timeout
   and the error state.
+- **`API_URL` and the build.** The member pages are `force-dynamic`
+  (`(member)/layout.tsx`), so a build with no `API_URL` (a Docker image, CI)
+  works once the server is started with one. Before, such a build saved the
+  redirect to `/session-ended` as the page itself.
 - **The router cache.** `staleTimes.dynamic` is 30 s, so every mutation
   revalidates.

@@ -30,6 +30,13 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
+/* Every page under here depends on who is asking, so none is prerendered.
+   Next would work that out from the cookies, except in a build with no
+   API_URL: nobody can be signed in there, so requireViewer() redirects
+   before it reads one, and that redirect was saved as the page and served
+   to everybody, whatever API_URL the server was started with. */
+export const dynamic = "force-dynamic";
+
 export default async function MemberLayout({
   children,
 }: {
