@@ -1919,7 +1919,7 @@ Each one is a PR on its own and leaves the gate green.
 | 4   | forgot password and the reset queue, against B2. **Done**, merged as #28                                                                                                                       |
 | 5   | the register and directory: `family_name` field, sub-family and promotion selects, **Remove** becomes **Deactivate**, **Undo** reactivates, **Send a new link**. **Done**, see below           |
 | 6   | profile: display name, birthday, bio, photo; confirming a changed email; devices from `/auth/sessions`. **Done**, see below                                                                    |
-| 7   | wishes and upcoming birthdays                                                                                                                                                                  |
+| 7   | wishes and upcoming birthdays. **Done**, see below                                                                                                                                             |
 | 8   | blog reading: a Portable Text renderer for the backend's block set, Sanity images                                                                                                              |
 | 9   | studio posts: image upload, then create, patch or delete by Sanity id; drafts stay on the device                                                                                               |
 | 10  | resources: list, a route handler streaming the PDF, an upload screen for social media managers and admins                                                                                      |
@@ -2244,6 +2244,35 @@ places (the register, the album board, the device list) now keep it.
 `pnpm build` compiles. `tests/profile.spec.ts` is new. The sign-in
 Playwright tests time out on this machine's network on `main` as well (the
 page after the code never finishes loading); CI is the judge.
+
+### Step 7, applied 27 Nov 2026: birthdays and wishes
+
+| What                  | Now                                                                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| the months            | the directory (`GET /users`, every page), which `loadPeople()` in `_lib/people.ts` walks once a request for the palette too             |
+| today and the next 30 | `GET /wishes/upcoming-birthdays`: the date it falls on this time, the days until, and whether you have wished them                      |
+| sending               | `actions/wishes.ts` `sendWish` → `POST /wishes`. The dialog waits for the answer and shows a refusal in the backend's words             |
+| one per birthday      | a person already wished shows a filled heart or "You wished …", not another button. `wish_already_sent` from another tab counts as sent |
+| the heart             | only beside a birthday in the next 30 days, never your own: the backend refuses the rest (`birthday_not_soon`, `cannot_wish_yourself`)  |
+| your birthday         | "Your birthday", and **Read your wishes** to `/birthdays#received`                                                                      |
+| the lists             | `/birthdays` ends with **Wishes for you** and **Wishes you sent** (`/wishes/received`, `/wishes/sent`, the newest 50 of each)           |
+| changing one          | a sent wish can be edited in place (`PATCH`) or taken back after a confirmation (`DELETE`); "edited" when `updated_at` moved            |
+| gone                  | `registerCelebrants()`, the two `localStorage` keys that pretended wishes were kept, and "Kept on this device"                          |
+
+**Fixture mode** works the next 30 days out from the sample register, marks
+nobody as wished, shows two sample wishes received, and stores nothing.
+
+A wish is at most 500 characters here (the backend allows 2000). The
+**Tell a coordinator** note on an empty month still sends nothing, and says
+so: the backend has no endpoint for it.
+
+**Who was wished** is the server's list, plus what was sent since that list
+arrived (`useWished`): a wish taken back must not stay marked. A wish whose
+dialog was closed before the answer reports in a toast.
+
+**Gate:** typecheck, lint and format clean. **490 tests over 60 files.**
+`pnpm build` compiles. `tests/birthdays.spec.ts`
+is new, and its two tests pass.
 
 ### Step 12, later: Google sign-in
 

@@ -2,244 +2,235 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Cake, Check, Heart, Send } from "lucide-react";
+import { Cake, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { useToast } from "@/components/ui/Toaster";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { ROUTES } from "@/constants/routes";
-import { useStoredValue } from "@/hooks/useStoredValue";
 import { cn } from "@/lib/cn";
-import { MONTH_NAMES, type Celebrant } from "../data";
-import { DateTile } from "./BirthdaysPanel";
+import {
+  MONTH_NAMES,
+  todayAndNext,
+  type Celebrant,
+  type UpcomingCelebrant,
+} from "../data";
+import { DateTile, TodayAction, WishButton, useWished } from "./BirthdaysPanel";
 import { WishDialog, type WishTarget } from "./WishDialog";
 
 /**
- * The birthdays page: whoever celebrates today first, then a month at a time,
- * everybody in the family register who has a date of birth.
+ * The birthdays page: whoever celebrates today first, then a month at a
+ * time, everybody in the directory who has given a birthday.
+ *
+ * A wish can only be sent for a birthday today or in the next thirty days,
+ * so the heart appears beside those people and nobody else.
  */
 export function FamilyCelebrationsCalendar({
   celebrants,
-  today,
+  upcoming,
   initialMonth,
 }: {
-  celebrants: Celebrant[];
-  today: Celebrant[];
+  /** Null when the backend could not be asked. */
+  celebrants: Celebrant[] | null;
+  upcoming: UpcomingCelebrant[] | null;
   /** 0 for January: the month the page opens on. */
   initialMonth: number;
 }) {
   const toast = useToast();
   const [month, setMonth] = useState(initialMonth);
-  const [target, setTarget] = useState<(WishTarget & { id: string }) | null>(
-    null,
-  );
+  const [target, setTarget] = useState<WishTarget | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const suggestDialog = useModalDialog(suggestOpen);
   const [suggestName, setSuggestName] = useState("");
+  const { wished, markWished } = useWished(upcoming);
 
-  /* Who has been wished from this device. */
-  const [wishedRaw, setWishedRaw] = useStoredValue(
-    "imena:wished_celebrants",
-    "[]",
+  const soon = useMemo(
+    () => new Map((upcoming ?? []).map((one) => [one.id, one])),
+    [upcoming],
   );
-  const wishedIds = useMemo<Set<string>>(() => {
-    try {
-      const parsed = JSON.parse(wishedRaw);
-      return new Set(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      return new Set();
-    }
-  }, [wishedRaw]);
+  const { today } = todayAndNext(upcoming ?? []);
 
-  const markWished = (id?: string) => {
-    if (!id) return;
-    setWishedRaw(JSON.stringify([...wishedIds, id]));
-  };
-
+  const all = useMemo(() => celebrants ?? [], [celebrants]);
   const counts = useMemo(() => {
     const byMonth = Array.from({ length: 12 }, () => 0);
-    for (const c of celebrants) byMonth[c.month] = (byMonth[c.month] ?? 0) + 1;
+    for (const c of all) byMonth[c.month] = (byMonth[c.month] ?? 0) + 1;
     return byMonth;
-  }, [celebrants]);
-  const inMonth = celebrants.filter((c) => c.month === month);
+  }, [all]);
+  const inMonth = all.filter((c) => c.month === month);
   const monthName = MONTH_NAMES[month] ?? "";
   const wish = (c: Celebrant) =>
     setTarget({ id: c.id, name: c.name, subfamily: c.branch });
 
   return (
-    <div className="flex w-full flex-col">
-      {/* Subtitle centered */}
-      <p className="mx-auto mt-4 max-w-2xl text-center text-xl leading-snug font-normal text-neutral-600 sm:text-2xl">
+    <div className="flex w-full flex-col gap-6">
+      <p className="text-h4-m text-muted mx-auto mt-4 max-w-2xl text-center font-normal">
         Celebrating life, joy and the growth of our brothers and sisters across
         all subfamilies.
       </p>
 
-      {today.map((person) => {
-        const wished = wishedIds.has(person.id);
-        return (
-          <section
-            key={person.id}
-            aria-label={`${person.name}'s birthday today`}
-            className="border-member-border bg-surface shadow-member flex flex-col gap-5 rounded-lg border p-5 sm:flex-row sm:items-center sm:p-6"
-          >
-            <PersonAvatar
-              name={person.name}
-              photo={person.photo}
-              sizes="5rem"
-              className="text-h3 size-20 rounded-md"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-caption text-brand font-semibold">
-                Birthday today · {MONTH_NAMES[person.month]} {person.day}
-              </p>
-              <Link
-                href={`${ROUTES.PEOPLE}/${person.id}`}
-                className="text-h3-m text-member-ink mt-1 block hover:underline"
-              >
-                {person.name}
-              </Link>
-              <p className="text-body-sm text-muted mt-1">
-                {person.branch} family
-              </p>
-            </div>
-            <Button
-              variant={wished ? "outline" : "primary"}
-              onClick={() => wish(person)}
+      {today.map((person) => (
+        <section
+          key={person.id}
+          aria-label={
+            person.self
+              ? "Your birthday today"
+              : `${person.name}'s birthday today`
+          }
+          className="border-member-border bg-surface shadow-member flex flex-col gap-5 rounded-lg border p-5 sm:flex-row sm:items-center sm:p-6"
+        >
+          <PersonAvatar
+            name={person.name}
+            photo={person.photo}
+            sizes="5rem"
+            className="text-h3 size-20 rounded-md"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-caption text-brand font-semibold">
+              {person.self ? "Your birthday" : "Birthday today"} ·{" "}
+              {MONTH_NAMES[person.month]} {person.day}
+            </p>
+            <Link
+              href={`${ROUTES.PEOPLE}/${person.id}`}
+              className="text-h3-m text-member-ink mt-1 block hover:underline"
             >
-              {wished ? (
-                <Check aria-hidden className="size-4" />
-              ) : (
-                <Send aria-hidden className="size-4" />
-              )}
-              {wished ? "Wish sent. Send another" : "Send a family wish"}
-            </Button>
-          </section>
-        );
-      })}
+              {person.name}
+            </Link>
+            <p className="text-body-sm text-muted mt-1">
+              {person.branch} family
+            </p>
+          </div>
+          <TodayAction
+            person={person}
+            wished={wished(person)}
+            onWish={() => wish(person)}
+          />
+        </section>
+      ))}
 
       <section aria-labelledby="by-month" className="flex flex-col gap-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="by-month" className="text-h4-m md:text-h4 text-member-ink">
             Birthdays by month
           </h2>
-          <p className="text-body-sm text-muted" aria-live="polite">
-            {inMonth.length} in {monthName}
+          {celebrants ? (
+            <p className="text-body-sm text-muted" aria-live="polite">
+              {inMonth.length} in {monthName}
+            </p>
+          ) : null}
+        </div>
+
+        {celebrants === null ? (
+          <p
+            role="status"
+            className="border-member-border bg-member-panel text-body-sm text-muted rounded-md border px-6 py-12 text-center"
+          >
+            The birthdays could not be loaded just now. Try again in a moment.
           </p>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Month"
-          className="-mx-4 flex scrollbar-none gap-2 overflow-x-auto px-4 pb-1"
-        >
-          {MONTH_NAMES.map((name, index) => {
-            const active = month === index;
-            const count = counts[index] ?? 0;
-            return (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={active}
-                aria-label={`${name}, ${count} birthday${count === 1 ? "" : "s"}`}
-                onClick={() => setMonth(index)}
-                className={cn(
-                  "text-body-sm rounded-pill transition-fast h-10 shrink-0 px-4 font-semibold",
-                  active
-                    ? "bg-brand text-surface"
-                    : "bg-member-tint text-member-ink hover:bg-member-border",
-                )}
-              >
-                {name.slice(0, 3)}
-                {count > 0 ? (
-                  <span className={active ? "text-surface/80" : "text-muted"}>
-                    {" "}
-                    {count}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-
-        {inMonth.length === 0 ? (
-          <div className="border-member-border bg-member-panel flex flex-col items-center gap-3 rounded-md border px-6 py-12 text-center">
-            <Cake aria-hidden className="text-brand size-8" />
-            <p className="text-body text-member-ink font-semibold">
-              No birthdays in {monthName} yet
-            </p>
-            <p className="text-body-sm text-muted max-w-sm">
-              Birthdays come from the family register. Know of one in{" "}
-              {monthName} that is missing? Tell a coordinator.
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSuggestName("");
-                setSuggestOpen(true);
-              }}
-            >
-              Tell a coordinator
-            </Button>
-          </div>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {inMonth.map((person) => {
-              const wished = wishedIds.has(person.id);
-              return (
-                <li
-                  key={person.id}
-                  className="border-member-border bg-surface flex items-center gap-3 rounded-md border p-3"
-                >
-                  <DateTile month={person.month} day={person.day} />
-                  <PersonAvatar
-                    name={person.name}
-                    photo={person.photo}
-                    sizes="2.5rem"
-                    className="text-caption size-10"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`${ROUTES.PEOPLE}/${person.id}`}
-                      className="text-body-sm text-member-ink block truncate font-semibold hover:underline"
-                    >
-                      {person.name}
-                    </Link>
-                    <p className="text-caption text-muted truncate">
-                      {person.branch} family
-                    </p>
-                  </div>
+          <>
+            <div
+              role="group"
+              aria-label="Month"
+              className="-mx-4 flex scrollbar-none gap-2 overflow-x-auto px-4 pb-1"
+            >
+              {MONTH_NAMES.map((name, index) => {
+                const active = month === index;
+                const count = counts[index] ?? 0;
+                return (
                   <button
+                    key={name}
                     type="button"
-                    onClick={() => wish(person)}
-                    aria-label={
-                      wished
-                        ? `Wish sent to ${person.name}. Send another`
-                        : `Send a birthday wish to ${person.name}`
-                    }
-                    className="text-brand hover:bg-member-tint grid size-10 shrink-0 place-items-center rounded-full transition-colors"
+                    aria-pressed={active}
+                    aria-label={`${name}, ${count} birthday${count === 1 ? "" : "s"}`}
+                    onClick={() => setMonth(index)}
+                    className={cn(
+                      "text-body-sm rounded-pill transition-fast h-10 shrink-0 px-4 font-semibold",
+                      active
+                        ? "bg-brand text-surface"
+                        : "bg-member-tint text-member-ink hover:bg-member-border",
+                    )}
                   >
-                    <Heart
-                      aria-hidden
-                      className={cn(
-                        "size-4",
-                        wished && "fill-member-heart text-member-heart",
-                      )}
-                    />
+                    {name.slice(0, 3)}
+                    {count > 0 ? (
+                      <span
+                        className={active ? "text-surface/80" : "text-muted"}
+                      >
+                        {" "}
+                        {count}
+                      </span>
+                    ) : null}
                   </button>
-                </li>
-              );
-            })}
-          </ul>
+                );
+              })}
+            </div>
+
+            {inMonth.length === 0 ? (
+              <div className="border-member-border bg-member-panel flex flex-col items-center gap-3 rounded-md border px-6 py-12 text-center">
+                <Cake aria-hidden className="text-brand size-8" />
+                <p className="text-body text-member-ink font-semibold">
+                  No birthdays in {monthName} yet
+                </p>
+                <p className="text-body-sm text-muted max-w-sm">
+                  Birthdays come from the family register. Know of one in{" "}
+                  {monthName} that is missing? Tell a coordinator.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSuggestName("");
+                    setSuggestOpen(true);
+                  }}
+                >
+                  Tell a coordinator
+                </Button>
+              </div>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {inMonth.map((person) => {
+                  const upcomingOne = soon.get(person.id);
+                  return (
+                    <li
+                      key={person.id}
+                      className="border-member-border bg-surface flex items-center gap-3 rounded-md border p-3"
+                    >
+                      <DateTile month={person.month} day={person.day} />
+                      <PersonAvatar
+                        name={person.name}
+                        photo={person.photo}
+                        sizes="2.5rem"
+                        className="text-caption size-10"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`${ROUTES.PEOPLE}/${person.id}`}
+                          className="text-body-sm text-member-ink block truncate font-semibold hover:underline"
+                        >
+                          {person.name}
+                        </Link>
+                        <p className="text-caption text-muted truncate">
+                          {person.branch} family
+                        </p>
+                      </div>
+                      {upcomingOne ? (
+                        <WishButton
+                          person={upcomingOne}
+                          wished={wished(upcomingOne)}
+                          onWish={() => wish(person)}
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
         )}
       </section>
 
       <WishDialog
         target={target}
         onClose={() => setTarget(null)}
-        onSent={() => {
-          markWished(target?.id);
-          setTarget(null);
-        }}
+        onSent={(sentTo) => markWished(sentTo.id)}
       />
 
       <dialog

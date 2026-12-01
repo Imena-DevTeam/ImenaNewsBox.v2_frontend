@@ -1,25 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ArrowRight, Calendar, Heart, Send } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { useState } from "react";
+import { ArrowRight, Calendar, Check, Heart, Send } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { ROUTES } from "@/constants/routes";
-import { useStoredValue } from "@/hooks/useStoredValue";
 import { cn } from "@/lib/cn";
-import { shortMonth, type Celebrant } from "../data";
+import {
+  shortMonth,
+  todayAndNext,
+  whenLabel,
+  type UpcomingCelebrant,
+} from "../data";
 import { WishDialog, type WishTarget } from "./WishDialog";
-
-const SENT_KEY = "imena:wishes-sent";
-
-function parseSent(raw: string): Record<string, number> {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
-}
 
 /* Each branch keeps the colour it has everywhere else on the site. */
 const BRANCH_CHIP: Record<string, string> = {
@@ -56,31 +50,135 @@ export function DateTile({
 }
 
 /**
+ * Who has been wished: the backend's answer, plus whoever was wished from
+ * this page since that answer arrived.
+ *
+ * A mark lasts only as long as the list it was made on. The next list is
+ * newer and already counts the wish, so it decides alone: otherwise somebody
+ * whose wish was taken back would stay marked until the page was reloaded.
+ * Fixture mode stores nothing and sends no new list, so there marks stay.
+ */
+export function useWished(upcoming: UpcomingCelebrant[] | null) {
+  const [marks, setMarks] = useState<{
+    list: UpcomingCelebrant[] | null;
+    ids: ReadonlySet<string>;
+  }>({ list: upcoming, ids: new Set() });
+
+  const wished = (person: UpcomingCelebrant) =>
+    person.wished || (marks.list === upcoming && marks.ids.has(person.id));
+  const markWished = (id: string) =>
+    setMarks((was) => ({
+      list: upcoming,
+      ids: new Set(was.list === upcoming ? was.ids : []).add(id),
+    }));
+  return { wished, markWished };
+}
+
+/**
+ * The heart beside a name: a button while a wish can be sent, a filled mark
+ * once it has been, and nothing on your own birthday.
+ */
+export function WishButton({
+  person,
+  wished,
+  onWish,
+}: {
+  person: UpcomingCelebrant;
+  wished: boolean;
+  onWish: () => void;
+}) {
+  if (person.self) return null;
+  if (wished) {
+    return (
+      <span className="grid size-10 shrink-0 place-items-center">
+        <Heart
+          aria-hidden
+          className="fill-member-heart text-member-heart size-4"
+        />
+        <span className="sr-only">{` You wished ${person.name}`}</span>
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onWish}
+      aria-label={`Send a birthday wish to ${person.name}`}
+      className="text-brand hover:bg-member-tint grid size-10 shrink-0 place-items-center rounded-full transition-colors"
+    >
+      <Heart aria-hidden className="size-4" />
+    </button>
+  );
+}
+
+/**
+ * Today's birthday, drawn the same way on the dashboard and the birthdays
+ * page: one wish per person per birthday, so somebody already wished shows
+ * it instead of offering another, and your own birthday points at the
+ * wishes you received.
+ */
+export function TodayAction({
+  person,
+  wished,
+  onWish,
+  className,
+}: {
+  person: UpcomingCelebrant;
+  wished: boolean;
+  onWish: () => void;
+  className?: string;
+}) {
+  if (person.self) {
+    return (
+      <ButtonLink
+        href={`${ROUTES.BIRTHDAYS}#received`}
+        variant="outline"
+        className={className}
+      >
+        Read your wishes
+      </ButtonLink>
+    );
+  }
+  if (wished) {
+    return (
+      <p
+        className={cn(
+          "text-body-sm text-muted flex items-center justify-center gap-2",
+          className,
+        )}
+      >
+        <Check aria-hidden className="text-brand size-4 shrink-0" />
+        You wished {person.name} a happy birthday
+      </p>
+    );
+  }
+  return (
+    <Button onClick={onWish} className={className}>
+      <Send aria-hidden className="size-4" />
+      Send a warm family wish
+    </Button>
+  );
+}
+
+/**
  * The celebration board of the dashboard: whoever's birthday it is today,
- * then the next few, all from the family register. Every name opens the
+ * then the next few in the coming thirty days. Every name opens the
  * person's own page.
  */
 export function BirthdaysPanel({
-  today,
   upcoming,
   className,
 }: {
-  today: Celebrant[];
-  upcoming: Celebrant[];
+  /** Null when the backend could not be asked. */
+  upcoming: UpcomingCelebrant[] | null;
   className?: string;
 }) {
   const [target, setTarget] = useState<WishTarget | null>(null);
-  const [rawSent, setRawSent] = useStoredValue(SENT_KEY, "{}");
-  const sent = useMemo(() => parseSent(rawSent), [rawSent]);
+  const { wished, markWished } = useWished(upcoming);
+  const { today, next } = todayAndNext(upcoming ?? []);
 
-  const recordWish = (wished: WishTarget) => {
-    setRawSent(
-      JSON.stringify({ ...sent, [wished.name]: (sent[wished.name] ?? 0) + 1 }),
-    );
-  };
-
-  const wish = (person: Celebrant) =>
-    setTarget({ name: person.name, subfamily: person.branch });
+  const wish = (person: UpcomingCelebrant) =>
+    setTarget({ id: person.id, name: person.name, subfamily: person.branch });
 
   return (
     <aside
@@ -102,98 +200,108 @@ export function BirthdaysPanel({
         </h2>
       </div>
 
-      <section aria-label="Today's birthdays" className="mt-6 space-y-5">
-        {today.length === 0 ? (
-          <p className="text-body-sm text-muted">
-            No birthdays today. The next ones are below.
-          </p>
-        ) : (
-          today.map((person) => {
-            const count = sent[person.name] ?? 0;
-            return (
-              <div key={person.id}>
-                <div className="flex items-center gap-4">
+      {upcoming === null ? (
+        <p role="status" className="text-body-sm text-muted mt-6">
+          The birthdays could not be loaded just now. Try again in a moment.
+        </p>
+      ) : (
+        <>
+          <section aria-label="Today's birthdays" className="mt-6 space-y-5">
+            {today.length === 0 ? (
+              <p className="text-body-sm text-muted">
+                No birthdays today.
+                {next.length > 0 ? " The next ones are below." : ""}
+              </p>
+            ) : (
+              today.map((person) => (
+                <div key={person.id}>
+                  <div className="flex items-center gap-4">
+                    <PersonAvatar
+                      name={person.name}
+                      photo={person.photo}
+                      sizes="4.5rem"
+                      className="text-h4 size-18 rounded-md"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-caption text-brand font-semibold">
+                        {person.self ? "Your birthday" : "Birthday today"}
+                      </p>
+                      <Link
+                        href={`${ROUTES.PEOPLE}/${person.id}`}
+                        className="text-h4-m text-member-ink block truncate hover:underline"
+                      >
+                        {person.name}
+                      </Link>
+                      <p className="text-body-sm text-muted">
+                        {person.branch} family
+                      </p>
+                    </div>
+                    <DateTile month={person.month} day={person.day} strong />
+                  </div>
+                  <TodayAction
+                    person={person}
+                    wished={wished(person)}
+                    onWish={() => wish(person)}
+                    className="mt-4 w-full"
+                  />
+                </div>
+              ))
+            )}
+          </section>
+
+          <h3 className="text-ui text-member-ink border-member-border mt-6 border-t pt-6">
+            Upcoming birthdays
+          </h3>
+
+          {next.length === 0 ? (
+            <p className="text-body-sm text-muted mt-3">
+              No birthdays in the next 30 days.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {next.map((person) => (
+                <li
+                  key={person.id}
+                  className="border-member-border flex items-center gap-3 rounded-md border p-3"
+                >
+                  <DateTile month={person.month} day={person.day} />
                   <PersonAvatar
                     name={person.name}
                     photo={person.photo}
-                    sizes="4.5rem"
-                    className="text-h4 size-18 rounded-md"
+                    sizes="2.5rem"
+                    className="text-caption size-10"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-caption text-brand font-semibold">
-                      Birthday today
-                    </p>
                     <Link
                       href={`${ROUTES.PEOPLE}/${person.id}`}
-                      className="text-h4-m text-member-ink block truncate hover:underline"
+                      className="text-body-sm text-member-ink block truncate font-semibold hover:underline"
                     >
                       {person.name}
                     </Link>
-                    <p className="text-body-sm text-muted">
-                      {person.branch} family
+                    <p className="mt-0.5 flex flex-wrap items-center gap-2">
+                      <span className="text-caption-sm text-muted">
+                        {whenLabel(person.daysUntil)}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-caption-sm rounded-pill px-2 py-0.5",
+                          branchChip(person.branch),
+                        )}
+                      >
+                        {person.branch}
+                      </span>
                     </p>
                   </div>
-                  <DateTile month={person.month} day={person.day} strong />
-                </div>
-                <Button onClick={() => wish(person)} className="mt-4 w-full">
-                  <Send aria-hidden className="size-4" />
-                  {count > 0 ? "Send another wish" : "Send a warm family wish"}
-                </Button>
-              </div>
-            );
-          })
-        )}
-      </section>
-
-      <h3 className="text-ui text-member-ink border-member-border mt-6 border-t pt-6">
-        Upcoming birthdays
-      </h3>
-
-      {upcoming.length === 0 ? (
-        <p className="text-body-sm text-muted mt-3">
-          No birthdays in the register yet.
-        </p>
-      ) : (
-        <ul className="mt-3 space-y-2">
-          {upcoming.map((person) => (
-            <li
-              key={person.id}
-              className="border-member-border flex items-center gap-3 rounded-md border p-3"
-            >
-              <DateTile month={person.month} day={person.day} />
-              <PersonAvatar
-                name={person.name}
-                photo={person.photo}
-                sizes="2.5rem"
-                className="text-caption size-10"
-              />
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`${ROUTES.PEOPLE}/${person.id}`}
-                  className="text-body-sm text-member-ink block truncate font-semibold hover:underline"
-                >
-                  {person.name}
-                </Link>
-                <span
-                  className={cn(
-                    "text-caption-sm rounded-pill mt-0.5 inline-block px-2 py-0.5",
-                    branchChip(person.branch),
-                  )}
-                >
-                  {person.branch}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => wish(person)}
-                aria-label={`Send a family wish for ${person.name}'s day`}
-                className="text-brand hover:bg-member-tint grid size-10 shrink-0 place-items-center rounded-full transition-colors"
-              >
-                <Heart aria-hidden className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <WishButton
+                    person={person}
+                    wished={wished(person)}
+                    onWish={() => wish(person)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       <Link
@@ -207,7 +315,7 @@ export function BirthdaysPanel({
       <WishDialog
         target={target}
         onClose={() => setTarget(null)}
-        onSent={recordWish}
+        onSent={(sentTo) => markWished(sentTo.id)}
       />
     </aside>
   );
