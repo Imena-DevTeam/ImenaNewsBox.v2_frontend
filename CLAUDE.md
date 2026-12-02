@@ -1920,7 +1920,7 @@ Each one is a PR on its own and leaves the gate green.
 | 5   | the register and directory: `family_name` field, sub-family and promotion selects, **Remove** becomes **Deactivate**, **Undo** reactivates, **Send a new link**. **Done**, see below           |
 | 6   | profile: display name, birthday, bio, photo; confirming a changed email; devices from `/auth/sessions`. **Done**, see below                                                                    |
 | 7   | wishes and upcoming birthdays. **Done**, see below                                                                                                                                             |
-| 8   | blog reading: a Portable Text renderer for the backend's block set, Sanity images                                                                                                              |
+| 8   | blog reading: a Portable Text renderer for the backend's block set, Sanity images. **Done**, see below                                                                                         |
 | 9   | studio posts: image upload, then create, patch or delete by Sanity id; drafts stay on the device                                                                                               |
 | 10  | resources: list, a route handler streaming the PDF, an upload screen for social media managers and admins                                                                                      |
 | 11  | fixtures retired where the API answers; Playwright against a seeded backend; hosting variables                                                                                                 |
@@ -2274,6 +2274,44 @@ dialog was closed before the answer reports in a toast.
 `pnpm build` compiles. `tests/birthdays.spec.ts`
 is new, and its two tests pass.
 
+### Step 8, applied 2 Dec 2026: reading the blog
+
+| What                | Now                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| the list            | `GET /posts`, every page, newest first (`_lib/posts.ts` `loadPosts`); `null` when the backend cannot be asked, and the page says so |
+| one story           | `GET /posts/{slug}` (`loadArticle`); 404 and 422 are `notFound()`, an unreachable backend is the error page                         |
+| the shapes          | `types/post.ts`: `BlogPost`, `Article`, and the Portable Text blocks; `features/blogs/wire.ts` builds them                          |
+| the words           | `features/blogs/portable-text.ts` reads the body, `components/PortableText.tsx` draws it                                            |
+| the cover           | Sanity's crop goes to its CDN as `rect=`; the hotspot becomes `object-position`. No picture: the crest                              |
+| categories          | free text, so the row is the categories the posts use, A to Z, not a fixed list                                                     |
+| the `/blogs` banner | the newest post with a picture, and it opens it                                                                                     |
+| the dashboard       | its article is the newest post the search pill matches (the newest 20 are sent)                                                     |
+| the search palette  | its stories are the same list, loaded once by the member layout                                                                     |
+| gone                | `ArticleMediaBlock` (the backend allows no picture inside a post) and `generateStaticParams` on `/blogs/[slug]`                     |
+
+**Reading defensively.** The backend checks the body of a post written
+through it, but a post written in Sanity Studio reaches us unchecked. So
+anything that is not a text block is left out, an unknown style reads as a
+paragraph, an unknown mark is ignored, and a link that is not `http`,
+`https` or `mailto` keeps its words and loses its link. The body's headings
+sit one level under the page's `h1`. A post with no title is "Untitled
+story", and one with no slug is left out of the list, since it cannot be
+opened.
+
+**Likes and comments have no endpoint**, so a real post shows no counts:
+the like button says "Like", the comments are the ones written on this
+device, and the page says so. Sample posts keep their sample counts and
+comments, and say they are samples. Reading time comes from the body, so
+the list (which has none) shows it only for samples.
+
+**Fixture mode** reads the published sample posts (drafts are left out, as
+the backend leaves them out). The studio still edits `BLOG_PAGE_POSTS` and
+`BlogArticleDetail` until step 9; `samplePosts()` and `sampleArticle()` in
+`features/blogs/data.ts` turn them into the reading shapes.
+
+**Gate:** typecheck, lint and format clean. **541 tests over 67 files.**
+`pnpm build` compiles. `tests/blogs.spec.ts` is new.
+
 ### Step 12, later: Google sign-in
 
 Deferred by the user until everything else works end to end. What it takes:
@@ -2294,8 +2332,8 @@ Deferred by the user until everything else works end to end. What it takes:
 
 ### Stays on fixtures
 
-Albums and the gallery (and the studio's album tools), likes and comments,
-notifications, branch mottos, the tree's copy. Post drafts live on the device.
+Albums and the gallery (and the studio's album tools), likes and comments
+(kept on the device), notifications, branch mottos, the tree's copy. Post drafts live on the device.
 
 ### Risks
 

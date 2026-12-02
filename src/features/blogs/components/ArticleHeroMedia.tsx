@@ -2,29 +2,32 @@ import { placeholderFor } from "@/types/media";
 import Image from "next/image";
 import { imenaCrest } from "@/lib/images";
 import { coverTransitionName } from "@/lib/transition-names";
-import type { BlogArticleDetail } from "../types";
+import type { Article } from "@/types/post";
 
 /**
- * The picture the story opens on: its photograph when it has one, otherwise
- * the family crest on a soft lavender wash.
+ * The picture the story opens on: its cover when it has one, otherwise the
+ * family crest on a soft lavender wash, so the page never opens on an empty
+ * grey box.
  */
-export function ArticleHeroMedia({ article }: { article: BlogArticleDetail }) {
+export function ArticleHeroMedia({ article }: { article: Article }) {
   const frame =
     "border-member-border shadow-member relative aspect-video w-full overflow-hidden rounded-lg border sm:rounded-lg md:aspect-2/1";
+  const { cover } = article;
 
-  if (article.coverImage) {
+  if (cover) {
     return (
       <div
         className={`${frame} group bg-member-tint`}
         style={{ viewTransitionName: coverTransitionName(article.slug) }}
       >
         <Image
-          src={article.coverImage}
-          alt={article.coverAlt}
+          src={cover.src}
+          alt={cover.alt}
           fill
           priority
-          placeholder={placeholderFor(article.coverImage)}
+          placeholder={placeholderFor(cover.src)}
           sizes="(min-width: 1024px) 896px, 100vw"
+          style={{ objectPosition: cover.position }}
           className="object-cover transition-transform duration-500 group-hover:scale-102 motion-reduce:transition-none"
         />
       </div>

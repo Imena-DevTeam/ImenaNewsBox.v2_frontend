@@ -4,34 +4,50 @@ import { useMemo, useState } from "react";
 import { NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import type { BlogPost } from "@/types/post";
 import { BlogCard } from "./BlogCard";
-import { BLOG_CATEGORIES, BLOG_PAGE_POSTS, type BlogCategory } from "../data";
+
+const ALL = "All";
+
+/** The categories the posts are in, A to Z. A category is free text, so the
+    row is whatever the writers have used, not a fixed list. */
+export function categoriesOf(posts: BlogPost[]): string[] {
+  const names = new Set(
+    posts.flatMap((post) => (post.category ? [post.category] : [])),
+  );
+  return [...names].sort((a, b) => a.localeCompare(b));
+}
 
 /**
- * The category row and the stories under it.
- *
- * This is the only part of the blogs page that needs the browser: one piece
- * of state deciding which category is open. It used to be the whole page —
- * the hero photograph, the headings, the ornaments and the tagline were all
- * inside the same client component because of this one `useState`, so every
- * line of that static markup was compiled into the browser bundle to render
- * something that never changes.
- *
- * The posts are read from the module here rather than passed in as a prop.
- * `BlogCard` already imports from the same module, so handing them down from
- * the server would serialise the whole list into the RSC payload **and**
- * keep it in the bundle: the same data, shipped twice.
+ * The category row and the stories under it: the only part of the blogs
+ * page that needs the browser, for the one piece of state deciding which
+ * category is open.
  */
-export function BlogFeed() {
-  const [category, setCategory] = useState<BlogCategory>("All");
+export function BlogFeed({ posts: all }: { posts: BlogPost[] }) {
+  const [category, setCategory] = useState(ALL);
+  const categories = useMemo(() => [ALL, ...categoriesOf(all)], [all]);
 
   const posts = useMemo(
     () =>
-      category === "All"
-        ? BLOG_PAGE_POSTS
-        : BLOG_PAGE_POSTS.filter((post) => post.category === category),
-    [category],
+      category === ALL ? all : all.filter((post) => post.category === category),
+    [all, category],
   );
+
+  if (all.length === 0) {
+    return (
+      <div className="border-member-border bg-member-tint mx-4 mt-8 rounded-lg border px-6 py-14 text-center lg:mx-10">
+        <span className="bg-surface text-brand shadow-menu rounded-pill mx-auto grid size-14 place-items-center">
+          <NotebookPen aria-hidden className="size-6" />
+        </span>
+        <p className="text-h4-m md:text-h4 text-member-ink mt-5">
+          No stories yet
+        </p>
+        <p className="text-body-sm text-muted mx-auto mt-2 max-w-sm">
+          Nobody has published one so far.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -48,7 +64,7 @@ export function BlogFeed() {
             Categories
             <span aria-hidden="true">&rarr;</span>
           </span>
-          {BLOG_CATEGORIES.map((item) => (
+          {categories.map((item) => (
             <button
               key={item}
               type="button"
@@ -83,7 +99,7 @@ export function BlogFeed() {
             variant="brand"
             size="sm"
             className="mt-6"
-            onClick={() => setCategory("All")}
+            onClick={() => setCategory(ALL)}
           >
             View all stories
           </Button>

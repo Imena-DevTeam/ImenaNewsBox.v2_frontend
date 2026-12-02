@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BlogsHome } from "@/features/blogs/components/BlogsHome";
+import { loadPosts } from "../_lib/posts";
 
 export const metadata: Metadata = {
   title: "Blogs",
@@ -7,6 +8,6 @@ export const metadata: Metadata = {
     "Stories, reflections and news written by members of the family.",
 };
 
-export default function MemberBlogsPage() {
-  return <BlogsHome />;
+export default async function MemberBlogsPage() {
+  return <BlogsHome posts={await loadPosts()} />;
 }

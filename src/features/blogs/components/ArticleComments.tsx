@@ -14,11 +14,18 @@ import {
 } from "../comments";
 import { formatPostDate } from "../data";
 
-/** Every comment a reader sees on a story: the samples, then their own. */
-export function useArticleComments(slug: string) {
+/**
+ * Every comment a reader sees on a story: a sample story's sample comments,
+ * then their own. A real post has no sample comments: comments have no
+ * endpoint, so the only ones there are the ones written on this device.
+ */
+export function useArticleComments(slug: string, withSamples: boolean) {
   const [raw, setRaw] = useStoredValue(commentsKey(slug), "[]");
   const mine = useMemo(() => parseComments(raw), [raw]);
-  const all = useMemo(() => [...sampleComments(slug), ...mine], [slug, mine]);
+  const all = useMemo(
+    () => [...(withSamples ? sampleComments(slug) : []), ...mine],
+    [slug, withSamples, mine],
+  );
   const add = (comment: BlogComment) =>
     setRaw(JSON.stringify([...mine, comment]));
   const remove = (id: string) =>
@@ -30,9 +37,15 @@ export function useArticleComments(slug: string) {
  * The conversation under a story. What a reader writes is kept on this
  * device until the blog has an endpoint, and the form says so.
  */
-export function ArticleComments({ slug }: { slug: string }) {
+export function ArticleComments({
+  slug,
+  withSamples,
+}: {
+  slug: string;
+  withSamples: boolean;
+}) {
   const person = useSignedIn();
-  const { all, mineIds, add, remove } = useArticleComments(slug);
+  const { all, mineIds, add, remove } = useArticleComments(slug, withSamples);
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -91,7 +104,7 @@ export function ArticleComments({ slug }: { slug: string }) {
                 dateTime={comment.postedAt}
                 className="text-caption text-muted ml-auto"
               >
-                {formatPostDate(comment.postedAt.slice(0, 10))}
+                {formatPostDate(comment.postedAt)}
               </time>
             </div>
             <p className="text-body-sm text-text mt-2 whitespace-pre-line">
