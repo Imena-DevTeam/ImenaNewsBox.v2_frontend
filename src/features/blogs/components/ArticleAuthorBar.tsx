@@ -1,11 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toaster";
+import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { useStoredValue } from "@/hooks/useStoredValue";
 import { cn } from "@/lib/cn";
-import type { BlogArticleDetail } from "../types";
+import type { Article } from "@/types/post";
+import { formatPostDate } from "../data";
 import { useArticleComments } from "./ArticleComments";
 
 const BUTTON =
@@ -14,14 +15,15 @@ const IDLE = "bg-member-tint text-muted hover:bg-brand/15";
 
 /**
  * Who wrote it and when, and what a reader can do about it: like, save,
- * comment, share. Likes, saves and comments are kept on this device until
- * the blog API exists.
+ * comment, share. Likes, saves and comments have no endpoint, so they are
+ * kept on this device. A like count shows only on a sample story, which
+ * carries one: on a real post the only like it could count is the reader's.
  */
-export function ArticleAuthorBar({ article }: { article: BlogArticleDetail }) {
+export function ArticleAuthorBar({ article }: { article: Article }) {
   const { author, slug, title } = article;
   const [liked, setLiked] = useStoredValue(`imena.blog.liked.${slug}`, "0");
   const [saved, setSaved] = useStoredValue(`imena.blog.saved.${slug}`, "0");
-  const { all: comments } = useArticleComments(slug);
+  const { all: comments } = useArticleComments(slug, article.sample);
   const toast = useToast();
   const tell = (message: string) => toast({ message });
 
@@ -52,28 +54,35 @@ export function ArticleAuthorBar({ article }: { article: BlogArticleDetail }) {
 
   const isLiked = liked === "1";
   const isSaved = saved === "1";
-  const likes = article.likes + (isLiked ? 1 : 0);
+  const likes =
+    article.likes === null ? null : article.likes + (isLiked ? 1 : 0);
+  const byline = [
+    article.publishedAt ? formatPostDate(article.publishedAt) : null,
+    article.readMinutes ? `${article.readMinutes} min read` : null,
+  ].filter(Boolean);
 
   return (
     <div className="border-member-border mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
       <div className="flex items-center gap-3">
-        <Image
-          src={author.avatar}
-          alt={`Portrait of ${author.name}`}
-          width={48}
-          height={48}
-          className="border-brand/20 size-12 rounded-full border object-cover object-top shadow-xs"
-        />
+        {author ? (
+          <PersonAvatar
+            name={author.name}
+            photo={author.photo ?? undefined}
+            sizes="3rem"
+            className="border-brand/20 size-12 border shadow-xs"
+          />
+        ) : null}
         <div>
-          <p className="text-body-sm text-member-ink flex flex-wrap items-center gap-2 font-bold tracking-wide uppercase">
-            {author.name}
-            <span className="bg-member-tint text-caption text-brand rounded-pill px-2.5 py-0.5 font-medium tracking-normal normal-case">
-              {author.subfamily}
-            </span>
-          </p>
-          <p className="text-caption text-muted mt-0.5">
-            {article.publishedAt} &bull; {article.readMinutes} min read
-          </p>
+          {author ? (
+            <p className="text-body-sm text-member-ink font-bold tracking-wide uppercase">
+              {author.name}
+            </p>
+          ) : null}
+          {byline.length ? (
+            <p className="text-caption text-muted mt-0.5">
+              {byline.join(" • ")}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -81,7 +90,11 @@ export function ArticleAuthorBar({ article }: { article: BlogArticleDetail }) {
         <button
           type="button"
           aria-pressed={isLiked}
-          aria-label={`Like this story, ${likes} likes`}
+          aria-label={
+            likes === null
+              ? "Like this story"
+              : `Like this story, ${likes} likes`
+          }
           onClick={() => setLiked(isLiked ? "0" : "1")}
           className={cn(
             BUTTON,
@@ -95,7 +108,7 @@ export function ArticleAuthorBar({ article }: { article: BlogArticleDetail }) {
               isLiked && "fill-member-heart",
             )}
           />
-          {likes}
+          {likes ?? (isLiked ? "Liked" : "Like")}
         </button>
 
         <a

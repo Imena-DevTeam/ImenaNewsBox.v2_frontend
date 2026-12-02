@@ -14,13 +14,13 @@ const nextConfig: NextConfig = {
 
   experimental: {
     /* How long the client router may reuse a page it has already fetched
-       before going back to the server. Every page here is prerendered and
-       built from local constants, so there is nothing to go stale: holding
-       them makes going back and forth through the site immediate.
+       before going back to the server. The public pages are prerendered,
+       so holding them makes going back and forth through the site
+       immediate.
 
-       The dynamic figure stays short on purpose — /verify is the only page
-       that reads the request, and it is an auth step, not something to
-       re-show from cache. */
+       The member pages are rendered per request from the backend
+       (`(member)/layout.tsx` is force-dynamic), so their figure stays
+       short, and every server action revalidates what it changed. */
     staleTimes: { static: 600, dynamic: 30 },
 
     /* A profile photo is up to 5 MB and goes through a server action, whose

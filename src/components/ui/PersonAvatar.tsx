@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
+import type { ImageSource } from "@/types/media";
 
 function initials(name: string): string {
   return name
@@ -23,7 +24,7 @@ export function PersonAvatar({
   sizes = "6rem",
 }: {
   name: string;
-  photo?: string;
+  photo?: ImageSource;
   className?: string;
   sizes?: string;
 }) {

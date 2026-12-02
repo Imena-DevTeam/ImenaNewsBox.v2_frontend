@@ -8,6 +8,7 @@ import { BirthdaysPanel } from "@/features/birthdays/components/BirthdaysPanel";
 import { ProfileNudge } from "@/features/profile/components/ProfileNudge";
 import { loadMyAccount } from "@/app/(member)/_lib/my-account";
 import { loadUpcoming } from "../_lib/birthdays";
+import { loadPosts } from "../_lib/posts";
 import { SubFamilyTrinity } from "@/features/families/components/SubFamilyTrinity";
 
 export const metadata: Metadata = {
@@ -31,10 +32,14 @@ export const metadata: Metadata = {
  * first thing after the photographs, and the grid moves it back to the side
  * from `lg` up.
  */
+/* The newest stories the search pill looks through. The column shows one. */
+const STORIES = 20;
+
 export default async function DashboardPage() {
-  const [account, upcoming] = await Promise.all([
+  const [account, upcoming, posts] = await Promise.all([
     loadMyAccount(),
     loadUpcoming(),
+    loadPosts(),
   ]);
 
   return (
@@ -50,7 +55,10 @@ export default async function DashboardPage() {
       {account ? <ProfileNudge bornOn={account.bornOn} /> : null}
 
       <div className="grid grid-cols-1 items-start gap-6 md:gap-8 lg:grid-cols-[minmax(0,1fr)_370px]">
-        <PopularArticles className="order-2 lg:order-1" />
+        <PopularArticles
+          posts={posts?.slice(0, STORIES) ?? null}
+          className="order-2 lg:order-1"
+        />
         <BirthdaysPanel upcoming={upcoming} className="order-1 lg:order-2" />
       </div>
 

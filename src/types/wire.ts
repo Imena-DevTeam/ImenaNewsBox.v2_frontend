@@ -49,6 +49,7 @@ export type PostRead = Schemas["PostRead"];
 export type PostCreate = Schemas["PostCreate"];
 export type PostUpdate = Schemas["PostUpdate"];
 export type PostImage = Schemas["PostImage"];
+export type PostAuthor = Schemas["PostAuthor"];
 export type PostImageUploaded = Schemas["PostImageUploaded"];
 export type AuthorRead = Schemas["AuthorRead"];
 export type PortableTextBlock = Schemas["Block"];

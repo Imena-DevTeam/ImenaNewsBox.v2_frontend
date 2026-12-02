@@ -1,5 +1,7 @@
 import type { ImageSource } from "@/types/media";
+import type { Article, BlogPost } from "@/types/post";
 import type { BlogArticleDetail, BlogAuthor } from "./types";
+import { paragraph, readingMinutes } from "./portable-text";
 import {
   blogReunion,
   dashboardFamilyGathering,
@@ -98,13 +100,16 @@ export interface BlogPagePost extends FeaturedPost {
 }
 
 /**
- * The reading face of an ISO date. One place, so it never drifts.
+ * The reading face of an ISO date, or of the backend's ISO date and time.
+ * One place, so it never drifts.
  *
  * en-US because that is the format the design already shows — "May 31, 2026",
- * not "31 May 2026". The storage is ISO; only the face is US-ordered.
+ * not "31 May 2026". The storage is ISO; only the face is US-ordered. The
+ * day is the day in UTC, as the backend's birthdays are.
  */
 export function formatPostDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00Z` : iso;
+  return new Date(when).toLocaleDateString("en-US", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -390,3 +395,56 @@ export function getArticleBySlug(slug: string): BlogArticleDetail | undefined {
 
 /** Every slug that has an article, for the static build. */
 export const ARTICLE_SLUGS: string[] = BLOG_PAGE_POSTS.map((post) => post.slug);
+
+/* ------------------------------------------------------------------ */
+/* The sample posts, as the reading pages take them (fixture mode)     */
+/* ------------------------------------------------------------------ */
+
+/* The studio still edits BLOG_PAGE_POSTS and BlogArticleDetail until step 9
+   of CLAUDE.md §23; the reading pages take the shapes the backend's posts
+   are built into, so these turn one into the other. */
+
+function samplePost(post: BlogPagePost): BlogPost {
+  const article = getArticleBySlug(post.slug);
+  return {
+    slug: post.slug,
+    title: post.title,
+    summary: post.excerpt,
+    category: post.category,
+    publishedAt: post.publishedOn,
+    /* One picture per post, as the backend has: the one its card shows. */
+    cover: { src: post.cover, alt: post.coverAlt },
+    author: article
+      ? { name: article.author.name, photo: article.author.avatar }
+      : null,
+    readMinutes: post.minutes,
+    likes: post.likes,
+    comments: post.comments,
+  };
+}
+
+/** The published sample posts, newest first, as `GET /posts` lists them. */
+export function samplePosts(): BlogPost[] {
+  return BLOG_PAGE_POSTS.filter((post) => post.status === "published")
+    .sort((a, b) => b.publishedOn.localeCompare(a.publishedOn))
+    .map(samplePost);
+}
+
+/** One published sample post with its words, or null. */
+export function sampleArticle(slug: string): Article | null {
+  const post = BLOG_PAGE_POSTS.find(
+    (one) => one.slug === slug && one.status === "published",
+  );
+  const article = getArticleBySlug(slug);
+  if (!post || !article) return null;
+  const body = article.contentParagraphs.map((text, index) =>
+    paragraph(text, `${slug}-${index}`),
+  );
+  return {
+    ...samplePost(post),
+    id: `sample-${slug}`,
+    body,
+    readMinutes: readingMinutes(body),
+    sample: true,
+  };
+}

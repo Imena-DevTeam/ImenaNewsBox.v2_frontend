@@ -3,13 +3,15 @@ import { ChevronLeft } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 
 /** The category pill, and the way back to the list of stories. */
-export function ArticleHeader({ tag }: { tag: string }) {
+export function ArticleHeader({ category }: { category: string | null }) {
   return (
     <div>
-      <p className="bg-brand text-surface text-caption rounded-pill inline-flex items-center px-5 py-2 font-bold tracking-wider uppercase shadow-xs">
-        {tag}
-      </p>
-      <div className="mt-5">
+      {category ? (
+        <p className="bg-brand text-surface text-caption rounded-pill inline-flex items-center px-5 py-2 font-bold tracking-wider uppercase shadow-xs">
+          {category}
+        </p>
+      ) : null}
+      <div className={category ? "mt-5" : undefined}>
         <Link
           href={ROUTES.BLOGS}
           aria-label="Back to all stories"
