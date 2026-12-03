@@ -19,6 +19,7 @@ vi.mock("next/headers", () => ({
 const {
   addMember,
   deactivateMember,
+  linkAuthor,
   reactivateMember,
   sendNewLink,
   updateMember,
@@ -231,6 +232,52 @@ describe("the register, against the backend", () => {
       /new invitation link went to keza@example.com/,
     );
     expect(call(2).url).toMatch(/\/invitation$/);
+  });
+
+  it("credits a writer's posts to a Sanity author, and unlinks with null", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        json(
+          account({ role: "social_media_manager", sanity_author_id: "a-1" }),
+        ),
+      )
+      .mockResolvedValueOnce(json(account({ role: "social_media_manager" })));
+
+    const linked = await linkAuthor(ID, "a-1");
+    expect(call(0)).toMatchObject({
+      url: `http://api.test/api/v1/users/${ID}/sanity-author`,
+      method: "PUT",
+      body: { author_id: "a-1" },
+    });
+    expect(linked).toMatchObject({
+      ok: true,
+      person: { sanityAuthorId: "a-1" },
+    });
+
+    expect(await linkAuthor(ID, null)).toMatchObject({
+      ok: true,
+      message: expect.stringMatching(/no longer linked/),
+    });
+    expect(call(1).body).toEqual({ author_id: null });
+  });
+
+  it("keeps the backend's words when an author is somebody else's", async () => {
+    fetchMock.mockResolvedValue(
+      refusal(
+        409,
+        "author_already_linked",
+        "That author is linked to someone else.",
+      ),
+    );
+    expect(await linkAuthor(ID, "a-1")).toEqual({
+      ok: false,
+      message: "That author is linked to someone else.",
+    });
+  });
+
+  it("refuses an author id that is not one, without asking", async () => {
+    expect(await linkAuthor(ID, "../x")).toMatchObject({ ok: false });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("says the server could not be reached, rather than that it refused", async () => {

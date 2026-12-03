@@ -5,18 +5,10 @@ import { NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { BlogPost } from "@/types/post";
+import { categoriesOf } from "../data";
 import { BlogCard } from "./BlogCard";
 
 const ALL = "All";
-
-/** The categories the posts are in, A to Z. A category is free text, so the
-    row is whatever the writers have used, not a fixed list. */
-export function categoriesOf(posts: BlogPost[]): string[] {
-  const names = new Set(
-    posts.flatMap((post) => (post.category ? [post.category] : [])),
-  );
-  return [...names].sort((a, b) => a.localeCompare(b));
-}
 
 /**
  * The category row and the stories under it: the only part of the blogs

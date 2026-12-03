@@ -1,6 +1,5 @@
 import type { ImageSource } from "@/types/media";
 import type { Article, BlogPost } from "@/types/post";
-import type { BlogArticleDetail, BlogAuthor } from "./types";
 import { paragraph, readingMinutes } from "./portable-text";
 import {
   blogReunion,
@@ -13,14 +12,12 @@ import {
 } from "@/lib/images";
 
 /**
- * The articles the dashboard opens with. The blog API arrives in Phase 5;
- * until it does this is sample content, marked as such on the page.
- *
- * A search box that filters a single card reads like an error, so the list
- * holds a few records: enough for the dashboard's search pill to return
- * something for the words it invites the member to type.
+ * The sample blog, for fixture mode (no backend): a handful of published
+ * stories in the family's voice, enough for the list's categories and the
+ * dashboard's search to have something to find. The pages say they are
+ * samples.
  */
-export interface FeaturedPost {
+interface FeaturedPost {
   slug: string;
   tag: string;
   minutes: number;
@@ -32,7 +29,7 @@ export interface FeaturedPost {
   coverAlt: string;
 }
 
-export const POPULAR_POSTS: FeaturedPost[] = [
+const POPULAR_POSTS: FeaturedPost[] = [
   {
     slug: "echoes-across-the-thousand-hills",
     tag: "Lineage Reflection",
@@ -75,28 +72,12 @@ export const POPULAR_POSTS: FeaturedPost[] = [
   },
 ];
 
-/** The single article the dashboard leads with. */
-export const FEATURED_POST: FeaturedPost = POPULAR_POSTS[0] as FeaturedPost;
+const FEATURED_POST: FeaturedPost = POPULAR_POSTS[0] as FeaturedPost;
 
-export const BLOG_CATEGORIES = [
-  "All",
-  "Celebrations",
-  "Family Gatherings",
-  "Remembering (Kwibuka)",
-  "Visits",
-  "Activities",
-  "Milestones",
-] as const;
-
-export type BlogCategory = (typeof BLOG_CATEGORIES)[number];
-
-export type PostStatus = "draft" | "published";
-
-export interface BlogPagePost extends FeaturedPost {
-  category: Exclude<BlogCategory, "All">;
-  /** ISO 8601, so it sorts and can be shown in any locale or as "3 days ago". */
+interface BlogPagePost extends FeaturedPost {
+  category: string;
+  /** ISO 8601. */
   publishedOn: string;
-  status: PostStatus;
 }
 
 /**
@@ -120,7 +101,7 @@ export function formatPostDate(iso: string): string {
 /** The story the blogs page opens with, and the one the design shows. */
 const REUNION_SLUG = "a-heart-warming-family-reunion";
 
-export const BLOG_PAGE_POSTS: BlogPagePost[] = [
+const BLOG_PAGE_POSTS: BlogPagePost[] = [
   {
     slug: REUNION_SLUG,
     tag: "Activity",
@@ -135,29 +116,12 @@ export const BLOG_PAGE_POSTS: BlogPagePost[] = [
     coverAlt: "Family members smiling together outside a brick building",
     category: "Activities",
     publishedOn: "2026-05-31",
-    status: "published",
   },
   {
     ...FEATURED_POST,
     category: "Celebrations",
     publishedOn: "2024-07-14",
-    status: "published",
     cover: handover1,
-  },
-  {
-    slug: "walking-through-gisozi",
-    tag: "Remembering",
-    minutes: 6,
-    title: "Walking Through Gisozi: When the Silence Speaks",
-    excerpt:
-      "Reflections from family members on their pilgrimage to the national memorial archives.",
-    likes: 37,
-    comments: 5,
-    cover: storyCircle,
-    coverAlt: "A quiet garden path framed by flowering trees",
-    category: "Remembering (Kwibuka)",
-    publishedOn: "2025-04-12",
-    status: "draft",
   },
   {
     slug: "the-fraternal-cup",
@@ -172,21 +136,12 @@ export const BLOG_PAGE_POSTS: BlogPagePost[] = [
     coverAlt: "Family members smiling together outside a brick building",
     category: "Activities",
     publishedOn: "2025-05-19",
-    status: "published",
   },
   {
     ...(POPULAR_POSTS[1] as FeaturedPost),
     category: "Family Gatherings",
     publishedOn: "2024-08-22",
-    status: "published",
     cover: handover2,
-  },
-  {
-    ...(POPULAR_POSTS[2] as FeaturedPost),
-    category: "Visits",
-    publishedOn: "2024-09-08",
-    status: "draft",
-    cover: blogReunion,
   },
   {
     ...FEATURED_POST,
@@ -200,7 +155,6 @@ export const BLOG_PAGE_POSTS: BlogPagePost[] = [
     comments: 7,
     category: "Milestones",
     publishedOn: "2024-10-05",
-    status: "published",
     cover: handover3,
   },
   {
@@ -215,23 +169,7 @@ export const BLOG_PAGE_POSTS: BlogPagePost[] = [
     comments: 14,
     category: "Celebrations",
     publishedOn: "2024-11-02",
-    status: "published",
     cover: handover1,
-  },
-  {
-    ...(POPULAR_POSTS[1] as FeaturedPost),
-    slug: "the-handover-in-photographs",
-    tag: "Milestones",
-    minutes: 4,
-    title: "The Handover, in Photographs",
-    excerpt:
-      "The same evening told again with the talking taken out: fourteen photographs, in order, with a line under each saying who is in it and what had just been said.",
-    likes: 18,
-    comments: 2,
-    category: "Milestones",
-    publishedOn: "2024-12-10",
-    status: "draft",
-    cover: handover2,
   },
   {
     ...(POPULAR_POSTS[2] as FeaturedPost),
@@ -245,22 +183,15 @@ export const BLOG_PAGE_POSTS: BlogPagePost[] = [
     comments: 11,
     category: "Family Gatherings",
     publishedOn: "2025-01-18",
-    status: "published",
     cover: blogReunion,
   },
 ];
 
 /* ------------------------------------------------------------------ */
-/* Reading a single article                                            */
+/* The sample stories' words                                           */
 /* ------------------------------------------------------------------ */
 
-const NGABE: BlogAuthor = {
-  id: "ngabe",
-  name: "Ngabe",
-  role: "Family Historian & Youth Lead",
-  subfamily: "Wihogora Family",
-  avatar: elder1,
-};
+const NGABE = { name: "Ngabe", photo: elder1 };
 
 const REUNION_PARAGRAPHS = [
   "The weekend began the way every good gathering does: with the sound of arrivals. Cars pulled up one after another, cousins who had not seen each other since the last handover recognised one another across the yard, and within minutes the compound was too loud to think in.",
@@ -271,8 +202,7 @@ const REUNION_PARAGRAPHS = [
   "Until the next time, we carry the evening home with us, and we keep the door open for everyone who could not make it.",
 ];
 
-/* The fallback for a post added without a body of its own. Nothing in
-   BLOG_PAGE_POSTS uses it today. */
+/* The fallback for a sample post added without a body of its own. */
 const SAMPLE_PARAGRAPHS = [
   "The family has always told its stories out loud before it wrote them down. This is one of them, set down while the people who were there can still correct it.",
   "It began, as most of our stories do, with someone saying yes to something small. A phone call, a borrowed chair, a seat kept at the table. The rest followed from there.",
@@ -298,12 +228,6 @@ const BODIES: Record<string, string[]> = {
     "What the hills gave us was distance. Branches settled a day's walk apart, and the only thing that travelled reliably was reputation: how a family behaved at a funeral, whether its word held. So behaviour became the inheritance, because it was the part that could not be lost in transit.",
     "The younger ones ask what they are supposed to keep, now that we live in cities and the walk between branches is a phone call. The answer has not changed. Show up whole. Greet the oldest person first. Leave the doorway better.",
   ],
-  "walking-through-gisozi": [
-    "We went on a Tuesday, because somebody said the crowds thin out midweek and we wanted the time. Eleven of us, three generations, in two cars.",
-    "The archive does not ask anything of you. It sets out what happened and lets you stand in front of it for as long as you can. Our youngest, who is fourteen, read every panel. The rest of us moved at different speeds and found each other again at the end.",
-    "Outside, nobody spoke for a while. Then the questions started, and they were the right questions: who in our family, where were they, why has nobody said. We answered what we knew and wrote down what we did not.",
-    "We go back next year, and we are taking the list of what we could not answer with us. A family that keeps a record has no excuse for leaving that part blank.",
-  ],
   "the-fraternal-cup": [
     "Light arrived with matching shirts. Wihogora arrived with a referee they had found somewhere, which Light objected to on the grounds that he was Wihogora's cousin, which he was.",
     "The football was not good. It was, however, very serious. Two penalties were awarded and both were disputed at length, and at one point play stopped entirely while an argument about the 2019 Cup was settled by an elder who had not been at the 2019 Cup.",
@@ -315,12 +239,6 @@ const BODIES: Record<string, string[]> = {
     "The eldest branch read out what it was leaving behind, the record, the dates, the names of everyone it had added in its time, and the young branch answered, line by line, that it had heard. Nobody had written a script. It sounded like one.",
     "Then the record itself was moved, physically, with hands, from the table it had sat on for nineteen years to the table it sits on now. That is the part people remember: the walk across the room with a box of paper in it.",
     "Afterwards there was food, and the formal part was over so quickly that the cooks were caught out. What changes in a family, it turns out, changes in about four minutes.",
-  ],
-  "letters-from-the-younger-branches": [
-    "We asked, and we did not edit. These are the letters as they came in, and the spelling is theirs.",
-    "School comes up in all of them. So does Sunday, and the walk home, and in four of them the same uncle, who will be pleased. What does not come up, in any of them, is the family's history, which is our failing and not theirs.",
-    "The oldest letter is from somebody of seventeen who wants to know why we keep the dates we keep and has worked out, correctly, that two of them are wrong. We are checking.",
-    "Next month we are asking the same question of the ones under ten, who cannot write yet and will be answering out loud. We are recording it.",
   ],
   "the-record-we-carry": [
     "The cupboard is in Wihogora, in a back room, and it is not a special cupboard. That is the first thing everybody says when they finally see it.",
@@ -334,12 +252,6 @@ const BODIES: Record<string, string[]> = {
     "There was no programme. Somebody started a song in the wrong key and it was sung anyway. The photographs from that night are badly lit and we have kept all of them.",
     "By the Sunday after, four had flown out again. The evening was not arranged and will not be repeated, which is exactly why it is written down here.",
   ],
-  "the-handover-in-photographs": [
-    "The same evening, with the talking taken out. Fourteen photographs in the order they were taken.",
-    "Under each one is a line saying who is in it and what had just been said, because in ten years the faces will be recognisable and the moment will not.",
-    "The fourth is the one worth staying with: the record changing hands, both people holding the box, neither of them looking at the camera.",
-    "Captions by the people in them, wherever we could ask. Three are still unnamed, and if you know who they are, tell us and we will fix it.",
-  ],
   "letters-from-the-family-table": [
     "Paper and a pen at the end of the table all through December, and one instruction: write one line before you get up.",
     "Forty-one people did. The shortest is two words. The longest runs onto the back and is from somebody who has never volunteered a story in thirty years of gatherings.",
@@ -348,75 +260,25 @@ const BODIES: Record<string, string[]> = {
   ],
 };
 
-function toArticle(post: BlogPagePost, index: number): BlogArticleDetail {
-  const isReunion = post.slug === REUNION_SLUG;
-  const secondary = [
-    dashboardFamilyGathering,
-    handover3,
-    storyCircle,
-    blogReunion,
-  ];
-  return {
-    slug: post.slug,
-    title: post.title,
-    category: post.category,
-    tag: post.tag,
-    publishedAt: formatPostDate(post.publishedOn),
-    readMinutes: post.minutes,
-    author: NGABE,
-    /* The design opens the reunion on the crest; every other story has a
-       photograph to open on. */
-    coverImage: isReunion ? undefined : post.cover,
-    coverAlt: post.coverAlt,
-    excerpt: post.excerpt,
-    contentParagraphs: isReunion
-      ? REUNION_PARAGRAPHS
-      : (BODIES[post.slug] ?? SAMPLE_PARAGRAPHS),
-    secondaryImage: (isReunion
-      ? dashboardFamilyGathering
-      : secondary[index % secondary.length]) as ImageSource,
-    secondaryImageAlt: isReunion
-      ? "Generations of the family gathered and smiling together outside a brick building"
-      : post.coverAlt,
-    secondaryImageCaption: isReunion
-      ? "Generations embracing at the welcome banquet \u2022 Photo by Family Media Team"
-      : "Photo by Family Media Team",
-    secondaryImageAfter: isReunion ? 3 : 2,
-    likes: post.likes,
-    commentsCount: post.comments,
-  };
+function paragraphsOf(slug: string): string[] {
+  if (slug === REUNION_SLUG) return REUNION_PARAGRAPHS;
+  return BODIES[slug] ?? SAMPLE_PARAGRAPHS;
 }
-
-export function getArticleBySlug(slug: string): BlogArticleDetail | undefined {
-  const index = BLOG_PAGE_POSTS.findIndex((post) => post.slug === slug);
-  const post = BLOG_PAGE_POSTS[index];
-  return post ? toArticle(post, index) : undefined;
-}
-
-/** Every slug that has an article, for the static build. */
-export const ARTICLE_SLUGS: string[] = BLOG_PAGE_POSTS.map((post) => post.slug);
 
 /* ------------------------------------------------------------------ */
 /* The sample posts, as the reading pages take them (fixture mode)     */
 /* ------------------------------------------------------------------ */
 
-/* The studio still edits BLOG_PAGE_POSTS and BlogArticleDetail until step 9
-   of CLAUDE.md §23; the reading pages take the shapes the backend's posts
-   are built into, so these turn one into the other. */
-
 function samplePost(post: BlogPagePost): BlogPost {
-  const article = getArticleBySlug(post.slug);
   return {
     slug: post.slug,
     title: post.title,
     summary: post.excerpt,
     category: post.category,
     publishedAt: post.publishedOn,
-    /* One picture per post, as the backend has: the one its card shows. */
+    /* One picture per post, as the backend has. */
     cover: { src: post.cover, alt: post.coverAlt },
-    author: article
-      ? { name: article.author.name, photo: article.author.avatar }
-      : null,
+    author: NGABE,
     readMinutes: post.minutes,
     likes: post.likes,
     comments: post.comments,
@@ -425,19 +287,16 @@ function samplePost(post: BlogPagePost): BlogPost {
 
 /** The published sample posts, newest first, as `GET /posts` lists them. */
 export function samplePosts(): BlogPost[] {
-  return BLOG_PAGE_POSTS.filter((post) => post.status === "published")
+  return [...BLOG_PAGE_POSTS]
     .sort((a, b) => b.publishedOn.localeCompare(a.publishedOn))
     .map(samplePost);
 }
 
-/** One published sample post with its words, or null. */
+/** One sample post with its words, or null. */
 export function sampleArticle(slug: string): Article | null {
-  const post = BLOG_PAGE_POSTS.find(
-    (one) => one.slug === slug && one.status === "published",
-  );
-  const article = getArticleBySlug(slug);
-  if (!post || !article) return null;
-  const body = article.contentParagraphs.map((text, index) =>
+  const post = BLOG_PAGE_POSTS.find((one) => one.slug === slug);
+  if (!post) return null;
+  const body = paragraphsOf(slug).map((text, index) =>
     paragraph(text, `${slug}-${index}`),
   );
   return {
@@ -447,4 +306,15 @@ export function sampleArticle(slug: string): Article | null {
     readMinutes: readingMinutes(body),
     sample: true,
   };
+}
+
+/** The categories a list of posts uses, A to Z, each once. A category is
+    free text, so this is whatever the writers have used, not a fixed list. */
+export function categoriesOf(
+  posts: readonly { category: string | null }[],
+): string[] {
+  const names = new Set(
+    posts.flatMap((post) => (post.category ? [post.category] : [])),
+  );
+  return [...names].sort((a, b) => a.localeCompare(b));
 }

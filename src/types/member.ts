@@ -41,6 +41,17 @@ export interface FamilyMember {
   /** A portrait's address, or empty: most of the register has none yet, and
    *  the site shows initials rather than borrow somebody else's face. */
   photo: string;
+  /** The Sanity author their blog posts are credited to, or null. Only
+      social media managers and administrators write, so only they have
+      one. */
+  sanityAuthorId: string | null;
+}
+
+/** A Sanity author, and the member linked to it, if one is. */
+export interface BlogAuthorChoice {
+  id: string;
+  name: string;
+  userId: string | null;
 }
 
 /** The lookup lists the register's selects offer. Sub-families carry the

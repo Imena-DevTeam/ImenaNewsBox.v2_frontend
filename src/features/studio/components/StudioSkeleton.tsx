@@ -1,4 +1,5 @@
 import { Skeleton, SkeletonPage, SkeletonText } from "@/components/ui/Skeleton";
+import { cn } from "@/lib/cn";
 
 /** The tabs and the accent bar every studio page opens with. */
 function StudioHead() {
@@ -74,28 +75,39 @@ export function PostsSkeleton() {
  * rail beside them. Shaped like the editor, so the page does not jump when
  * the fields arrive.
  */
+/** The writing column and the rail, without the page around them. */
+export function EditorBodySkeleton({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-1 items-start gap-10 lg:grid-cols-3",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+        <Skeleton className="h-10 w-2/3" />
+        <div className="border-member-border rounded-lg border p-5">
+          <SkeletonText lines={8} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-6">
+        <div className="border-member-border flex flex-col gap-3 rounded-md border p-5">
+          <Skeleton className="rounded-pill h-12 w-full" />
+          <Skeleton className="rounded-pill h-12 w-full" />
+        </div>
+        <Skeleton className="rounded-field h-12 w-full" />
+        <Skeleton className="rounded-field h-24 w-full" />
+      </div>
+    </div>
+  );
+}
+
 export function EditorSkeleton({ label }: { label: string }) {
   return (
     <SkeletonPage label={label} className="min-w-0 pb-12">
       <StudioHead />
-
-      <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <Skeleton className="h-10 w-2/3" />
-          <div className="border-member-border rounded-lg border p-5">
-            <SkeletonText lines={8} />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-6">
-          <div className="border-member-border flex flex-col gap-3 rounded-md border p-5">
-            <Skeleton className="rounded-pill h-12 w-full" />
-            <Skeleton className="rounded-pill h-12 w-full" />
-          </div>
-          <Skeleton className="rounded-field h-12 w-full" />
-          <Skeleton className="rounded-field h-24 w-full" />
-        </div>
-      </div>
+      <EditorBodySkeleton className="mt-8" />
     </SkeletonPage>
   );
 }

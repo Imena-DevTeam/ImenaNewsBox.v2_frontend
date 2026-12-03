@@ -45,6 +45,7 @@ describe("the backend's people, as the register reads them", () => {
       status: "active",
       joinedOn: "2026-11-17",
       photo: "",
+      sanityAuthorId: null,
     });
   });
 

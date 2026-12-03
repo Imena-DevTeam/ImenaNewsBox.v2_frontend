@@ -11,6 +11,7 @@ import { CONTROL, Picker } from "@/components/ui/Picker";
 import {
   addMember,
   deactivateMember,
+  linkAuthor,
   reactivateMember,
   sendNewLink,
   updateMember,
@@ -28,7 +29,7 @@ import {
 } from "@/features/members/data";
 import { cn } from "@/lib/cn";
 import { withViewTransition } from "@/lib/viewTransition";
-import type { RegisterChoices } from "@/types/member";
+import type { BlogAuthorChoice, RegisterChoices } from "@/types/member";
 import {
   toFields,
   type MemberChanges,
@@ -112,6 +113,8 @@ function applied(
       choices.promotions.find((one) => one.id === fields.promotionId) ?? null,
     bornOn: fields.bornOn ?? "",
     role: fields.role,
+    /* A plain member writes no posts, so the backend unlinks their author. */
+    sanityAuthorId: fields.role === "member" ? null : person.sanityAuthorId,
   };
 }
 
@@ -147,6 +150,7 @@ function applied(
 export function MembersTable({
   people,
   choices,
+  authors: initialAuthors = null,
   selfId,
   initialAdd = false,
   initialSearch,
@@ -154,6 +158,8 @@ export function MembersTable({
 }: {
   people: FamilyMember[];
   choices: RegisterChoices;
+  /** The blog's Sanity authors; null when they could not be listed. */
+  authors?: BlogAuthorChoice[] | null;
   /** The signed-in administrator's own record. */
   selfId: string;
   /** /admin/members/new renders this page with the panel already open. */
@@ -163,6 +169,7 @@ export function MembersTable({
   initialBranch?: string;
 }) {
   const [register, setRegister] = useState(people);
+  const [authors, setAuthors] = useState(initialAuthors);
   const [search, setSearch] = useState(initialSearch ?? "");
   const [branch, setBranch] = useState(initialBranch ?? "all");
   const [status, setStatus] = useState<MemberStatus | "all">("all");
@@ -289,6 +296,7 @@ export function MembersTable({
       /* Joined today, because they were added today. */
       joinedOn: new Date().toISOString().slice(0, 10),
       photo: "",
+      sanityAuthorId: null,
     };
     put(outcome.person ?? applied(blank, fields, choices));
     say(outcome.message);
@@ -338,6 +346,29 @@ export function MembersTable({
     setBusy(null);
     if (outcome.ok && outcome.person) put(outcome.person);
     say(outcome.message);
+  };
+
+  /* The author follows the person it is linked to, so the panel never
+     offers one that somebody else now has. */
+  const link = async (person: FamilyMember, authorId: string | null) => {
+    setBusy(person.id);
+    const outcome = await linkAuthor(person.id, authorId);
+    setBusy(null);
+    say(outcome.message);
+    if (!outcome.ok) return;
+    const next = outcome.person ?? { ...person, sanityAuthorId: authorId };
+    put(next);
+    setEditing(next);
+    setAuthors(
+      (was) =>
+        was?.map((author) =>
+          author.id === next.sanityAuthorId
+            ? { ...author, userId: person.id }
+            : author.userId === person.id
+              ? { ...author, userId: null }
+              : author,
+        ) ?? null,
+    );
   };
 
   const withoutBirthday = missingBirthday(
@@ -654,6 +685,10 @@ export function MembersTable({
         onSave={save}
         onResend={editing ? () => void resend(editing) : undefined}
         resending={editing !== null && busy === editing.id}
+        authors={authors}
+        onLinkAuthor={
+          editing ? (authorId) => void link(editing, authorId) : undefined
+        }
         onClose={close}
       />
 

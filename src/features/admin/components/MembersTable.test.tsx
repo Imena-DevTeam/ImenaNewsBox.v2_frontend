@@ -12,8 +12,10 @@ import {
   countByBranch,
   FAMILY_REGISTER,
   missingBirthday,
+  SAMPLE_AUTHORS,
   SAMPLE_CHOICES,
   SIGNED_IN_ID,
+  SOCIAL_MEDIA_MANAGER_ID,
 } from "@/features/members/data";
 import type { FamilyMember } from "@/types/member";
 
@@ -25,6 +27,7 @@ const actions = vi.hoisted(() => ({
   deactivateMember: vi.fn(),
   reactivateMember: vi.fn(),
   sendNewLink: vi.fn(),
+  linkAuthor: vi.fn(),
 }));
 vi.mock("@/app/actions/members", () => actions);
 
@@ -511,5 +514,54 @@ describe("the two-administrator floor", () => {
     expect(
       screen.getByRole("button", { name: `Deactivate ${aMember.fullName}` }),
     ).toBeEnabled();
+  });
+});
+
+describe("MembersTable, blog authors", () => {
+  const writer = FAMILY_REGISTER.find(
+    (one) => one.id === SOCIAL_MEDIA_MANAGER_ID,
+  )!;
+
+  it("offers a writer the authors nobody else has, and links one on its own", async () => {
+    actions.linkAuthor.mockResolvedValue({
+      ok: true,
+      person: null,
+      message: "This is the sample register, so nothing was stored or sent.",
+    });
+    show({ authors: SAMPLE_AUTHORS });
+    search(writer.fullName);
+    openFirstEdit();
+
+    const select = screen.getByLabelText("Blog author") as HTMLSelectElement;
+    expect(select.value).toBe(writer.sanityAuthorId);
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "Not linked",
+      ...SAMPLE_AUTHORS.map((author) => author.name),
+    ]);
+
+    fireEvent.change(select, { target: { value: "author-media-team" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link" }));
+
+    await waitFor(() =>
+      expect(actions.linkAuthor).toHaveBeenCalledWith(
+        writer.id,
+        "author-media-team",
+      ),
+    );
+    expect(actions.updateMember).not.toHaveBeenCalled();
+  });
+
+  it("gives a plain member no author, and an author somebody has to nobody else", () => {
+    show({ authors: SAMPLE_AUTHORS });
+    search(aMember.fullName);
+    openFirstEdit();
+    expect(screen.queryByLabelText("Blog author")).not.toBeInTheDocument();
+  });
+
+  it("says when the authors could not be listed", () => {
+    show({ authors: null });
+    search(writer.fullName);
+    openFirstEdit();
+    expect(screen.getByText(/authors could not be listed/)).toBeInTheDocument();
   });
 });

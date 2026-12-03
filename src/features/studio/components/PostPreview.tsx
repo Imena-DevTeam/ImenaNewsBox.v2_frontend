@@ -1,51 +1,44 @@
 import Image from "next/image";
-import type { StaticImageData } from "next/image";
+import { PortableText } from "@/features/blogs/components/PortableText";
+import type { PostCover, TextBlock } from "@/types/post";
 import { reading } from "../writing";
 
 /**
- * What the family will see.
+ * What the family will see: the words as the blocks they become, drawn by
+ * the same renderer the story page uses, so a heading, a list or a link
+ * looks here as it will there.
  *
- * She writes in a plain textarea and splits paragraphs on blank lines, and
- * until 11 Nov 2026 she published to the whole family without ever seeing
- * the reading face. This is that face, set in the same type the blog sets,
- * from the words that are in the editor right now.
- *
- * It is deliberately not `ArticleDetailView`: that renders a published
- * article with its author, likes, comments and secondary photograph, none of
- * which exist while a post is being written. Showing them would preview a
- * post that is not this one.
+ * It is deliberately not `ArticleDetailView`: that renders the author, likes
+ * and comments of a published story, none of which exist while a post is
+ * being written.
  */
 export function PostPreview({
   title,
   category,
-  excerpt,
-  body,
+  summary,
+  blocks,
   cover,
-  coverAlt,
 }: {
   title: string;
   category: string;
-  excerpt: string;
-  body: string;
-  /** An object URL for a chosen file, or the post's own cover. */
-  cover?: string | StaticImageData;
-  coverAlt?: string;
+  summary: string;
+  blocks: TextBlock[];
+  /** A chosen file's object URL, or the post's own cover. */
+  cover: PostCover | null;
 }) {
-  const paragraphs = body
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .filter(Boolean);
-
-  const counted = reading(body);
+  const counted = reading(blocks);
+  const local = typeof cover?.src === "string" && cover.src.startsWith("blob:");
 
   return (
     <article className="min-w-0">
-      <p className="text-caption text-brand font-semibold tracking-widest uppercase">
-        {category}
-      </p>
+      {category.trim() ? (
+        <p className="text-caption text-brand font-semibold tracking-widest uppercase">
+          {category}
+        </p>
+      ) : null}
 
       <h1 className="text-h2-m md:text-h2 text-member-ink mt-3 text-balance">
-        {title || "Untitled"}
+        {title.trim() || "Untitled"}
       </h1>
 
       <p className="text-caption text-muted mt-3">
@@ -56,36 +49,35 @@ export function PostPreview({
 
       {cover ? (
         <Image
-          src={cover}
-          alt={coverAlt ?? ""}
+          src={cover.src}
+          alt={cover.alt}
           width={960}
           height={540}
-          /* A chosen file has no intrinsic size, so the height is set here
-             and the optimiser is left out of it. */
-          unoptimized={typeof cover === "string"}
+          /* A chosen file has no intrinsic size and never reaches the
+             optimiser. */
+          unoptimized={local}
+          style={
+            cover.position ? { objectPosition: cover.position } : undefined
+          }
           className="mt-6 h-64 w-full rounded-lg object-cover md:h-80"
         />
       ) : (
         <p className="border-member-border bg-member-panel text-body-sm text-muted mt-6 rounded-lg border border-dashed px-5 py-10 text-center">
-          No cover photograph yet. The archive and the family&rsquo;s blog both
-          lead with one.
+          No cover photograph yet. The blog leads every story with one.
         </p>
       )}
 
-      {excerpt ? (
+      {summary.trim() ? (
         <p className="text-body text-member-ink mt-6 max-w-prose font-medium italic">
-          {excerpt}
+          {summary}
         </p>
       ) : null}
 
-      {paragraphs.length > 0 ? (
-        <div className="mt-6 flex max-w-prose flex-col gap-5">
-          {paragraphs.map((paragraph, index) => (
-            <p key={index} className="text-body text-text leading-relaxed">
-              {paragraph}
-            </p>
-          ))}
-        </div>
+      {blocks.length > 0 ? (
+        <PortableText
+          blocks={blocks}
+          className="text-body sm:text-body-lg text-member-ink/80 mt-6 max-w-prose space-y-5 font-normal"
+        />
       ) : (
         <p className="text-body text-muted mt-6">
           Nothing written yet. A blank line starts a new paragraph.

@@ -1921,7 +1921,7 @@ Each one is a PR on its own and leaves the gate green.
 | 6   | profile: display name, birthday, bio, photo; confirming a changed email; devices from `/auth/sessions`. **Done**, see below                                                                    |
 | 7   | wishes and upcoming birthdays. **Done**, see below                                                                                                                                             |
 | 8   | blog reading: a Portable Text renderer for the backend's block set, Sanity images. **Done**, see below                                                                                         |
-| 9   | studio posts: image upload, then create, patch or delete by Sanity id; drafts stay on the device                                                                                               |
+| 9   | studio posts: image upload, then create, patch or delete by Sanity id; drafts stay on the device. **Done**, see below                                                                          |
 | 10  | resources: list, a route handler streaming the PDF, an upload screen for social media managers and admins                                                                                      |
 | 11  | fixtures retired where the API answers; Playwright against a seeded backend; hosting variables                                                                                                 |
 | 12  | Google sign-in, once everything else works end to end (the user's call, 18 Nov 2026). See below                                                                                                |
@@ -2204,7 +2204,7 @@ so, and the table applies the change to its own copy of the sample register.
 
 **Not yet:** birthdays still read the sample register (step 7), and so does
 the profile (step 6). Linking a Sanity author (`PUT /users/{id}/sanity-author`)
-has no screen yet; it belongs with the studio's posts (step 9).
+came with the studio's posts in step 9.
 
 **Gate:** typecheck, lint and format clean. **446 tests over 56 files.**
 `pnpm build` compiles. 23 of 24 Playwright tests pass; "public pages hold at
@@ -2311,6 +2311,70 @@ the backend leaves them out). The studio still edits `BLOG_PAGE_POSTS` and
 
 **Gate:** typecheck, lint and format clean. **541 tests over 67 files.**
 `pnpm build` compiles. `tests/blogs.spec.ts` is new.
+
+### Step 9, applied 3 Dec 2026: writing the blog
+
+| What         | Now                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| publishing   | `actions/posts.ts` `publishPost`: the cover goes to `POST /posts/images`, then `POST /posts` with its `asset_id`. Then the editor opens the published post |
+| correcting   | `savePost(id, form)`: `PATCH /posts/{id}` by Sanity id, with only the fields that changed, and a new cover uploaded first                                  |
+| deleting     | `deletePost(id)`, behind a confirmation, because it cannot be undone. An already-deleted post counts as deleted                                            |
+| drafts       | `features/studio/drafts.ts`: the device's drafts in `localStorage` (`imena:post-drafts`), words only, removed once published                               |
+| the words    | `features/studio/markup.ts`: plain text with Markdown's marks, both ways (`toMarkup`, `fromMarkup`), and `toWireBody` for the backend                      |
+| the preview  | the blog's own `PortableText`, so a heading, a list or a link looks as it will                                                                             |
+| the archive  | `/studio/posts`: the blog's posts and the device's drafts in one list; search, category, status, order. No bulk actions                                    |
+| the overview | **Where you left off** is the newest draft here; **Recently published** is the newest five posts, with their authors                                       |
+| blog authors | the register's edit panel links a writer to a Sanity author (`GET /posts/authors`, `PUT /users/{id}/sanity-author`)                                        |
+| gone         | `BLOG_PAGE_POSTS`, `getArticleBySlug`, `BlogArticleDetail` and `features/blogs/types.ts`; the sample drafts; `STUDIO_ACTIVITY`                             |
+
+**The words go both ways.** A post written in Sanity Studio has headings,
+lists and links, and mending a typo in it here must not flatten it. So the
+editor shows every block `readBody` keeps in Markdown's marks (`## `, `> `,
+`- `, `1. `, `**bold**`, `*italic*`, `__underline__`, `~~struck~~`,
+`` `code` ``, `[words](address)`), escapes any character that would be read
+as one, and reads them back to the same blocks. `markup.test.ts` holds the
+round trip. Only whitespace is lost: lines are trimmed. A link that is not
+http(s) or mailto keeps its words and loses its link, as on the page; a bare
+`www.example.org` is taken to mean https, and a bare address mailto.
+
+**Only what changed is sent**, so a Studio post whose body was not touched
+is never rewritten. An emptied date keeps the post's date: nothing can be
+cleared. A chosen date is sent as midday UTC, so the post is that day
+wherever it is read.
+
+**A draft keeps its words, not its photograph**: a photograph is too large
+for the browser's storage. The cover is chosen when publishing, and the
+editor says so. A draft may be unfinished, so saving one checks nothing but
+that it holds something. `?draft=<id>` opens one; the address changes in
+place when a new post is first saved, so the chosen photograph survives.
+In fixture mode publishing stores nothing and the draft stays.
+
+**Enter never publishes.** Every action is its own button, because a
+publish reaches the whole family.
+
+**Covers** are JPEG, PNG or WebP up to 5 MB (no HEIC, unlike profile
+photos: Sanity keeps the file as it is), checked when chosen and again in
+the action. A taken slug (`slug_taken`) lands on the title, an unknown
+image on the cover.
+
+**Bulk actions are gone.** Publish and unpublish in bulk have no endpoint
+(the backend has no drafts), and deleting real posts forty at a time is the
+mistake section 5.2 warned about for people.
+
+**Blog authors.** A social media manager's or administrator's record shows
+**Blog author**: the Sanity authors nobody else has, or **Not linked**. It
+saves on its own, at once. If Sanity cannot be asked, the register still
+loads and the panel says the authors could not be listed. A writer with no
+author gets one on their first post (the backend makes it).
+
+**Also:** a line break inside a paragraph is drawn as one on the story
+page (Studio's soft breaks, and a single Enter in the editor).
+
+**Gate:** typecheck, lint and format clean. **574 tests over 69 files.**
+`pnpm build` compiles; `/studio/posts` 16.4 kB (226 kB first load),
+`/studio/posts/new` 291 kB. `tests/studio.spec.ts` is new, and unproven:
+on this machine every Playwright test that signs in stops at `/verify`
+(the network timeout noted in step 6, on `main` too), so CI is the judge.
 
 ### Step 12, later: Google sign-in
 

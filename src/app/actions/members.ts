@@ -190,6 +190,38 @@ export async function sendNewLink(userId: string): Promise<MemberOutcome> {
   );
 }
 
+const authorIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9_-]+$/)
+  .nullable();
+
+/**
+ * Credits a writer's blog posts to a Sanity author, or unlinks them with
+ * null. The backend refuses a plain member (`not_a_writer`), an author
+ * somebody else has (`author_already_linked`) and one Sanity does not know
+ * (`unknown_author`), each in its own words.
+ */
+export async function linkAuthor(
+  userId: string,
+  authorId: string | null,
+): Promise<MemberOutcome> {
+  const author = authorIdSchema.safeParse(authorId);
+  if (!author.success) {
+    return { ok: false, message: "That author is not one of the blog's." };
+  }
+  return act(
+    userId,
+    (id, auth) => usersService.linkAuthor(id, { author_id: author.data }, auth),
+    (user) =>
+      author.data
+        ? `${user.display_name}'s posts are credited to that author now.`
+        : `${user.display_name}'s posts are no longer linked to an author.`,
+  );
+}
+
 async function act(
   userId: string,
   call: (

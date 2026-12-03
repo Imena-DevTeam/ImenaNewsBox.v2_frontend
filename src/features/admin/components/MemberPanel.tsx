@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +9,11 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { branchName } from "@/features/members/data";
 import { promotionLabel } from "@/features/members/wire";
-import type { FamilyMember, RegisterChoices } from "@/types/member";
+import type {
+  BlogAuthorChoice,
+  FamilyMember,
+  RegisterChoices,
+} from "@/types/member";
 import { cn } from "@/lib/cn";
 import { memberEditSchema, type MemberEditValues } from "../schemas";
 
@@ -34,8 +38,91 @@ interface FormProps {
   lastAdmins: boolean;
   onSave: (values: MemberEditValues) => Promise<SaveRefusal | null>;
   onResend?: () => void;
+  /** A request about this person is on its way. */
   resending: boolean;
+  /** The blog's Sanity authors; null when they could not be listed. */
+  authors?: BlogAuthorChoice[] | null;
+  onLinkAuthor?: (authorId: string | null) => void;
   onClose: () => void;
+}
+
+/**
+ * Which Sanity author a writer's posts are credited to. Somebody who wrote
+ * in the Studio before has an author already; linking it keeps their old
+ * and new posts under one name rather than two. Saved on its own, at once,
+ * because it is its own request.
+ */
+function AuthorLink({
+  person,
+  authors,
+  busy,
+  onLink,
+}: {
+  person: FamilyMember;
+  authors: BlogAuthorChoice[] | null;
+  busy: boolean;
+  onLink?: (authorId: string | null) => void;
+}) {
+  const linked = person.sanityAuthorId ?? "";
+  const [chosen, setChosen] = useState(linked);
+
+  if (authors === null) {
+    return (
+      <p className="text-body-sm text-muted">
+        The blog&rsquo;s authors could not be listed, so this person&rsquo;s
+        author cannot be changed right now.
+      </p>
+    );
+  }
+
+  /* Nobody else's author: each one belongs to one person. */
+  const open = authors.filter(
+    (author) => author.userId === null || author.userId === person.id,
+  );
+  const missing = linked !== "" && !open.some((one) => one.id === linked);
+
+  return (
+    <div>
+      <label
+        htmlFor="panel-author"
+        className="text-body-sm mb-2 block font-medium"
+      >
+        Blog author
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <select
+          id="panel-author"
+          value={chosen}
+          onChange={(event) => setChosen(event.target.value)}
+          aria-describedby="panel-author-hint"
+          className={cn(FIELD, "min-w-0 flex-1")}
+        >
+          <option value="">Not linked</option>
+          {missing ? (
+            <option value={linked}>An author the blog no longer lists</option>
+          ) : null}
+          {open.map((author) => (
+            <option key={author.id} value={author.id}>
+              {author.name}
+            </option>
+          ))}
+        </select>
+        <Button
+          variant="outline"
+          size="sm"
+          type="button"
+          disabled={busy || chosen === linked}
+          onClick={() => onLink?.(chosen || null)}
+        >
+          {busy ? "Saving…" : chosen ? "Link" : "Unlink"}
+        </Button>
+      </div>
+      <p id="panel-author-hint" className="text-caption text-muted mt-1.5">
+        Their posts are credited to this author. If they wrote in Sanity Studio
+        before, choose that author. With none, their first post makes one.
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -60,6 +147,8 @@ function MemberForm({
   onSave,
   onResend,
   resending,
+  authors = null,
+  onLinkAuthor,
   onClose,
 }: FormProps) {
   const {
@@ -254,6 +343,21 @@ function MemberForm({
             ) : null}
           </div>
         </div>
+
+        {/* Only writers have an author, and the role is the one saved:
+            a role changed in this form is not theirs until it is saved. */}
+        {person &&
+        person.role !== "member" &&
+        person.status !== "deactivated" ? (
+          <div className="border-member-border border-t pt-5">
+            <AuthorLink
+              person={person}
+              authors={authors}
+              busy={resending}
+              onLink={onLinkAuthor}
+            />
+          </div>
+        ) : null}
 
         {mayResend ? (
           <div className="border-member-border flex flex-wrap items-center justify-between gap-3 border-t pt-5">
