@@ -2348,3 +2348,43 @@ Albums and the gallery (and the studio's album tools), likes and comments
   redirect to `/session-ended` as the page itself.
 - **The router cache.** `staleTimes.dynamic` is 30 s, so every mutation
   revalidates.
+
+---
+
+## 24. Frontend hardening, 10 Dec 2026
+
+From a frontend-only review of `main` at `35fac17`, graded A−.
+
+| Was                                             | Now                                                                                                                                                                                          |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| no security headers                             | every response: a CSP of `frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'`, `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` |
+| full `zod` in every form's bundle               | `zod/mini` in the six schema files the browser loads; server-only files keep `zod`                                                                                                           |
+| six raw hex strokes in `PublicTreeIllustration` | `var(--color-brand)` / `var(--color-tree-ink)`, like the paths beside them                                                                                                                   |
+| `next-auth`, `zustand`, `react-query-devtools`  | removed; nothing imported them                                                                                                                                                               |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`          | removed from `.env.example`; step 12 needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` instead                                                                                                            |
+| `vitest run --passWithNoTests`                  | `vitest run`, in `test` and `test:coverage`: a setup that finds no tests now fails                                                                                                           |
+
+> [!IMPORTANT]
+> **The CSP restricts framing, not scripts.** Next's hydration scripts are
+> inline, so a `script-src` without nonces breaks every page, and nonces
+> need middleware on every request, which ends prerendering for the public
+> pages. That is a separate decision. Framing is `'self'`, not `'none'`,
+> because the document viewer shows a PDF from this site in an `<iframe>`.
+
+**`zod/mini`** checks the same things with the same messages; the API is
+functions (`z.string().check(z.trim(), z.minLength(1, "…"))`) instead of
+chains. Email is `z.regex(z.regexes.email)`, the pattern classic `.email()`
+uses. Full `zod` does not tree-shake, so **a client file must never import
+`"zod"`**. First load fell by 24 kB on every page with a form: `/login` 267
+→ 243, `/admin/members` 289 → 265, `/profile` 282 → 258, `/dashboard` 270
+→ 245, and `/blogs/[slug]` 326 → 243. The 205 kB shared by every page did
+not move.
+
+`zustand` went against §16 and §20, which had kept it for the data layer.
+Server actions and props turned out to be that layer (§23), and nothing has
+needed it since. `pnpm add zustand` brings it back.
+
+**Gate:** typecheck, lint and format clean. **542 tests over 68 files**, one of
+them `lib/zod-mini.test.ts`, which fails if a file outside the server
+actions and `lib/env.ts` imports `"zod"`.
+`pnpm build` compiles. **All 30 Playwright tests pass.**

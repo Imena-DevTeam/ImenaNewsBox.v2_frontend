@@ -336,7 +336,11 @@ export function PublicTreeIllustration({
           />
           <path
             d="M 480 770 C 470 800, 445 815, 435 830"
-            stroke={isGenActiveOrHovered("2025-2026") ? "#0d1aba" : "#1e2025"}
+            stroke={
+              isGenActiveOrHovered("2025-2026")
+                ? "var(--color-brand)"
+                : "var(--color-tree-ink)"
+            }
             strokeWidth={isGenActiveOrHovered("2025-2026") ? 3.8 : 2.5}
             className="transition-all duration-300"
           />
@@ -345,13 +349,21 @@ export function PublicTreeIllustration({
               card now centred beneath them (2025-2026). */}
           <path
             d="M 350 894 C 356 908, 388 912, 392 918"
-            stroke={isGenActiveOrHovered("2025-2026") ? "#0d1aba" : "#1e2025"}
+            stroke={
+              isGenActiveOrHovered("2025-2026")
+                ? "var(--color-brand)"
+                : "var(--color-tree-ink)"
+            }
             strokeWidth={isGenActiveOrHovered("2025-2026") ? 3.8 : 2.5}
             className="transition-all duration-300"
           />
           <path
             d="M 435 899 C 430 910, 398 912, 392 918"
-            stroke={isGenActiveOrHovered("2025-2026") ? "#0d1aba" : "#1e2025"}
+            stroke={
+              isGenActiveOrHovered("2025-2026")
+                ? "var(--color-brand)"
+                : "var(--color-tree-ink)"
+            }
             strokeWidth={isGenActiveOrHovered("2025-2026") ? 3.8 : 2.5}
             className="transition-all duration-300"
           />
@@ -360,7 +372,11 @@ export function PublicTreeIllustration({
               named 2026-2027 pair, with a limb to each. */}
           <path
             d="M 505 939 C 630 982, 715 978, 772 968"
-            stroke={isGenActiveOrHovered("2026-2027") ? "#0d1aba" : "#1e2025"}
+            stroke={
+              isGenActiveOrHovered("2026-2027")
+                ? "var(--color-brand)"
+                : "var(--color-tree-ink)"
+            }
             strokeWidth={isGenActiveOrHovered("2026-2027") ? 3.8 : 2.5}
             filter={
               isGenActiveOrHovered("2026-2027")
@@ -371,13 +387,21 @@ export function PublicTreeIllustration({
           />
           <path
             d="M 772 968 C 784 960, 796 955, 800 951"
-            stroke={isGenActiveOrHovered("2026-2027") ? "#0d1aba" : "#1e2025"}
+            stroke={
+              isGenActiveOrHovered("2026-2027")
+                ? "var(--color-brand)"
+                : "var(--color-tree-ink)"
+            }
             strokeWidth={isGenActiveOrHovered("2026-2027") ? 3.8 : 2.5}
             className="transition-all duration-300"
           />
           <path
             d="M 772 968 C 814 972, 862 966, 877 961"
-            stroke={isGenActiveOrHovered("2026-2027") ? "#0d1aba" : "#1e2025"}
+            stroke={
+              isGenActiveOrHovered("2026-2027")
+                ? "var(--color-brand)"
+                : "var(--color-tree-ink)"
+            }
             strokeWidth={isGenActiveOrHovered("2026-2027") ? 3.8 : 2.5}
             className="transition-all duration-300"
           />
