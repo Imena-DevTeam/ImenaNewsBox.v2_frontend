@@ -11,8 +11,9 @@ import { AuthButton } from "./AuthButton";
  * both pages that silently did nothing when pressed. A control that cannot
  * do its job says so rather than ignoring the press.
  *
- * TODO: `next-auth` is installed and unused. When the Google provider is
- * wired up, pass `onClick` and drop the note.
+ * TODO: step 12 of CLAUDE.md §23. Google Identity Services posts its
+ * credential to a server action that calls `POST /auth/google`; pass
+ * `onClick` then and drop the note.
  */
 export function GoogleButton({ onClick }: { onClick?: () => void }) {
   const ready = Boolean(onClick);
