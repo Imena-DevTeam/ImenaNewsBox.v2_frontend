@@ -50,6 +50,9 @@ export interface EditablePost {
   /** YYYY-MM-DD, the day it is dated. */
   date: string;
   cover: PostCover | null;
+  /** What the body holds that this editor cannot keep (`bodyLosses`).
+      When there is any, the words are corrected in Sanity Studio. */
+  bodyLosses?: string[];
 }
 
 type Said = { ok: boolean; text: string } | null;
@@ -61,6 +64,8 @@ const FIELDS: (keyof PostValues)[] = [
   "body",
   "date",
 ];
+
+const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
 
 const field =
   "rounded-field bg-surface border-field-border text-text transition-fast w-full border px-4";
@@ -109,6 +114,12 @@ export function PostEditor({
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [coverError, setCoverError] = useState<string | null>(null);
+  /* Bumped to empty the cover slot: after a refused file, so it does not
+     look chosen, and after a save, which used the one it held. */
+  const [slot, setSlot] = useState(0);
+
+  /* What the body holds that writing it back would lose. */
+  const bodyLocked = (post?.bodyLosses ?? []).length > 0;
 
   const source = post ?? draft;
   const {
@@ -118,6 +129,7 @@ export function PostEditor({
     getValues,
     reset,
     setError,
+    trigger,
     formState: { errors, isDirty, dirtyFields },
   } = useForm<PostValues>({
     resolver: zodResolver(postSchema),
@@ -150,6 +162,13 @@ export function PostEditor({
       ? `Draft on this device, saved ${formatPostDate(savedAt)}`
       : "Not saved yet";
 
+  /* An object URL holds the file until it is let go: when it is replaced,
+     and when the editor goes. */
+  useEffect(() => {
+    if (!coverUrl) return;
+    return () => URL.revokeObjectURL(coverUrl);
+  }, [coverUrl]);
+
   /* Closing the tab loses what was not saved. The browser has its own
      wording. */
   useEffect(() => {
@@ -165,10 +184,8 @@ export function PostEditor({
     setCoverError(problem);
     const kept = problem ? null : file;
     setCoverFile(kept);
-    setCoverUrl((was) => {
-      if (was) URL.revokeObjectURL(was);
-      return kept ? URL.createObjectURL(kept) : null;
-    });
+    setCoverUrl(kept ? URL.createObjectURL(kept) : null);
+    if (problem) setSlot((was) => was + 1);
   };
 
   /** Puts the server's objections on the fields they are about. */
@@ -219,6 +236,7 @@ export function PostEditor({
         if (draftId) removeDraft(draftId);
         reset(values);
         setCoverFile(null);
+        setCoverUrl(null);
         toast({
           message: outcome.message,
           action: {
@@ -235,7 +253,10 @@ export function PostEditor({
     },
   );
 
-  const saveChanges = handleSubmit((values) =>
+  /* Only what changed is checked, as only what changed is sent: a post
+     written in Sanity Studio may lack a category or a summary, and that
+     must not stop a typo in its title being mended. */
+  const saveChanges = () =>
     run(async () => {
       if (!post) return;
       const changed = FIELDS.filter((name) => dirtyFields[name]);
@@ -243,14 +264,17 @@ export function PostEditor({
         setSaid({ ok: true, text: "Nothing has changed." });
         return;
       }
+      if (changed.length > 0 && !(await trigger(changed))) return;
+      const values = getValues();
       const outcome = await savePost(post.id, formOf(values, changed));
       if (!outcome.ok) return refused(outcome.message, outcome.fields);
       reset(values);
       setCoverFile(null);
+      setCoverUrl(null);
+      setSlot((was) => was + 1);
       setSaid({ ok: true, text: outcome.message });
       router.refresh();
-    }),
-  );
+    });
 
   /* A draft may be unfinished, so it is not checked: it only has to hold
      something. */
@@ -262,7 +286,7 @@ export function PostEditor({
     }
     const id = draftId ?? newDraftId();
     const at = new Date().toISOString();
-    saveDraft({ id, ...values, savedAt: at });
+    const kept = saveDraft({ id, ...values, savedAt: at });
     reset(values);
     setSavedAt(at);
     if (!draftId) {
@@ -270,6 +294,13 @@ export function PostEditor({
       /* The address names the draft, so a reload opens it again. Replaced
          in place: navigating would drop the chosen photograph. */
       window.history.replaceState(null, "", draftHref(id));
+    }
+    if (kept === "visit") {
+      setSaid({
+        ok: false,
+        text: "This browser's storage is full, so the draft is only kept until this page is closed. Publish it, or delete older drafts.",
+      });
+      return;
     }
     setSaid({
       ok: true,
@@ -368,16 +399,32 @@ export function PostEditor({
             </div>
 
             <div>
+              {bodyLocked ? (
+                <p
+                  id="post-body-locked"
+                  className="border-member-border bg-member-panel text-body-sm text-member-ink mb-4 rounded-md border p-4"
+                >
+                  This post was written in Sanity Studio with{" "}
+                  {LIST.format(post?.bodyLosses ?? [])}, which this editor
+                  cannot keep. Correct its words in Sanity Studio. The title,
+                  cover, category, summary and date can be changed here.
+                </p>
+              ) : null}
               <label htmlFor="post-body" className="sr-only">
                 The post
               </label>
               <textarea
                 autoComplete="off"
                 id="post-body"
+                readOnly={bodyLocked}
                 placeholder="Leave a blank line between paragraphs."
                 aria-invalid={errors.body ? true : undefined}
                 aria-describedby={
-                  errors.body ? "post-body-error" : "post-body-hint"
+                  bodyLocked
+                    ? "post-body-locked"
+                    : errors.body
+                      ? "post-body-error"
+                      : "post-body-hint"
                 }
                 className={cn(
                   "text-body text-member-ink placeholder:text-field-placeholder",
@@ -537,6 +584,7 @@ export function PostEditor({
             )}
           </div>
           <UploadDropzone
+            key={slot}
             id="post-cover"
             max={1}
             coverChoice={false}

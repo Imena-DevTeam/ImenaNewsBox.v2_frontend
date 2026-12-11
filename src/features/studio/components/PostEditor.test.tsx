@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { DRAFTS_KEY, readDrafts, type PostDraft } from "../drafts";
+import { DRAFTS_KEY, readDrafts, removeDraft, type PostDraft } from "../drafts";
 import type { EditablePost } from "./PostEditor";
 
 /* The server actions are the backend's door; here each test says what the
@@ -127,6 +127,13 @@ describe("PostEditor, a new post", () => {
     ).toBeInTheDocument();
   });
 
+  it("empties the cover slot after refusing a photograph, so it does not look chosen", () => {
+    show();
+    chooseCover("image/heic");
+    expect(document.querySelectorAll("li img")).toHaveLength(0);
+    expect(screen.getByText("Needed before publishing")).toBeInTheDocument();
+  });
+
   it("never publishes on Enter", () => {
     show();
     fillNewPost();
@@ -200,6 +207,27 @@ describe("PostEditor, drafts on this device", () => {
     expect(screen.getByText("Saved on this device.")).toBeInTheDocument();
     expect(actions.publishPost).not.toHaveBeenCalled();
     replaceState.mockRestore();
+  });
+
+  it("says so when the browser's storage is full, and keeps the draft for the visit", () => {
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("full", "QuotaExceededError");
+      });
+    localStorage.clear();
+    show();
+    write("Title", "Too much to keep");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
+
+    expect(screen.getByText(/storage is full/)).toBeInTheDocument();
+    expect(screen.queryByText("Saved on this device.")).not.toBeInTheDocument();
+    const [kept] = readDrafts();
+    expect(kept).toMatchObject({ title: "Too much to keep" });
+
+    setItem.mockRestore();
+    removeDraft(kept!.id);
   });
 
   it("will not keep an empty draft", () => {
@@ -277,6 +305,41 @@ describe("PostEditor, a published post", () => {
       await screen.findByText("Your changes are on the family blog."),
     ).toBeInTheDocument();
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("mends one field of a Studio post that lacks another", async () => {
+    actions.savePost.mockResolvedValue({
+      ok: true,
+      message: "Your changes are on the family blog.",
+      slug: "the-long-table",
+    });
+    show({ post: { ...published, category: "", summary: "" } });
+    write("Title", "The longer table");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(actions.savePost).toHaveBeenCalled());
+    expect([...sentForm(actions.savePost, 1).keys()]).toEqual(["title"]);
+  });
+
+  it("still checks the fields that changed", async () => {
+    show({ post: published });
+    write("Title", " ");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(actions.savePost).not.toHaveBeenCalled();
+  });
+
+  it("leaves alone a body it cannot keep whole, and says why", () => {
+    show({ post: { ...published, bodyLosses: ["a picture", "a text style"] } });
+    expect(screen.getByLabelText("The post")).toHaveAttribute("readonly");
+    expect(
+      screen.getByText(
+        /written in Sanity Studio with a picture and a text style/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("has nothing to send when nothing changed", async () => {

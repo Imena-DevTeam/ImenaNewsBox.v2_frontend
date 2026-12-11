@@ -19,7 +19,9 @@ export const metadata: Metadata = {
  * Correct a published post. It is read by its slug, as the blog reads it,
  * and written back by its Sanity id, which never changes. Its words arrive
  * as the editor's marks, so headings, lists and links written in the Studio
- * go back as they came.
+ * go back as they came. A body holding more than the editor can show (a
+ * picture, a style of the Studio's own) is left alone: the editor says so
+ * and does not write it back.
  */
 export default async function StudioEditPostPage({
   params,
@@ -63,6 +65,7 @@ export default async function StudioEditPostPage({
             body: toMarkup(article.body),
             date: article.publishedAt?.slice(0, 10) ?? "",
             cover: article.cover,
+            bodyLosses: article.bodyLosses,
           }}
           categories={categoriesOf(posts ?? [])}
         />

@@ -77,6 +77,9 @@ export interface TextBlock {
 export interface Article extends BlogPost {
   id: string;
   body: TextBlock[];
+  /** What `body` left out of the stored post (`bodyLosses`), so writing it
+      back would lose them. Absent or empty when it is the whole post. */
+  bodyLosses?: string[];
   /** True for a sample post, which says so on the page. */
   sample: boolean;
 }

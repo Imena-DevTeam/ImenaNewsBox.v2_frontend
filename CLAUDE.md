@@ -2370,7 +2370,31 @@ author gets one on their first post (the backend makes it).
 **Also:** a line break inside a paragraph is drawn as one on the story
 page (Studio's soft breaks, and a single Enter in the editor).
 
-**Gate:** typecheck, lint and format clean. **574 tests over 69 files.**
+**After review, 11 Dec 2026:**
+
+- **A Studio body the editor cannot keep whole is left alone.**
+  `bodyLosses()` in `portable-text.ts` names what `readBody` drops or
+  plainens (a picture, a style of the Studio's own, a relative link, a
+  note). When there is any, the body is read-only and the editor says what
+  it holds; the other fields can still be corrected. Before, mending one
+  word sent the whole body back without them.
+- **Saving changes checks only what changed**, as only that is sent: a
+  Studio post with no category can have its title mended.
+- **A full browser storage is said, not hidden.** The draft is kept for the
+  visit and the editor says so; the in-memory copy is read before the stale
+  stored one.
+- **The bare new-post address starts a new post**: `NewPost` remounts the
+  blank editor when the address loses its `?draft=`.
+- **The register's author link** no longer reopens a panel closed while it
+  was answering, and a writer made a plain member frees their author.
+- **The cover slot** empties after a refused file and after a save, and its
+  object URL is let go.
+
+Still true: each publish or save with a new cover uploads it again, so a
+refused one leaves an unused image in Sanity.
+
+**Gate:** typecheck, lint and format clean. **584 tests over 71 files**
+on `main` after #35 (583 over 70 after the review, 574 over 69 before).
 `pnpm build` compiles; `/studio/posts` 16.4 kB (226 kB first load),
 `/studio/posts/new` 291 kB. `tests/studio.spec.ts` is new, and unproven:
 on this machine every Playwright test that signs in stops at `/verify`

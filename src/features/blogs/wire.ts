@@ -5,7 +5,7 @@ import type {
   PostSummary,
   PostAuthor as WireAuthor,
 } from "@/types/wire";
-import { readBody, readingMinutes } from "./portable-text";
+import { bodyLosses, readBody, readingMinutes } from "./portable-text";
 
 /**
  * The backend's posts, in the shapes this frontend renders.
@@ -111,6 +111,7 @@ export function articleFromRead(post: PostRead, slug: string): Article {
     ...postFromSummary({ ...post, slug: post.slug || slug })!,
     id: post.id,
     body,
+    bodyLosses: bodyLosses(post.body),
     readMinutes: body.length ? readingMinutes(body) : null,
     sample: false,
   };

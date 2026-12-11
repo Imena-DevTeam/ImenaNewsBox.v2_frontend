@@ -551,6 +551,29 @@ describe("MembersTable, blog authors", () => {
     expect(actions.updateMember).not.toHaveBeenCalled();
   });
 
+  it("does not reopen a record closed while its author was being linked", async () => {
+    let answer!: (value: unknown) => void;
+    actions.linkAuthor.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    show({ authors: SAMPLE_AUTHORS });
+    search(writer.fullName);
+    openFirstEdit();
+    const select = screen.getByLabelText("Blog author");
+    const dialog = select.closest("dialog")!;
+
+    fireEvent.change(select, { target: { value: "author-media-team" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
+
+    answer({ ok: true, person: null, message: "Linked." });
+    expect(await screen.findByText("Linked.")).toBeInTheDocument();
+    expect(dialog).not.toHaveAttribute("open");
+  });
+
   it("gives a plain member no author, and an author somebody has to nobody else", () => {
     show({ authors: SAMPLE_AUTHORS });
     search(aMember.fullName);

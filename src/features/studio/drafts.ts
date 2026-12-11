@@ -27,7 +27,8 @@ export const DRAFTS_KEY = "imena:post-drafts";
 const listeners = new Set<() => void>();
 
 /* Where the drafts live when localStorage refuses them, so they last for
-   the visit at least. */
+   the visit at least. While it holds anything it is the newer list: the
+   stored one is whatever was there before the browser said no. */
 let memory: string | null = null;
 
 /* useSyncExternalStore needs the same array back while nothing changed. */
@@ -35,10 +36,11 @@ let cachedRaw: string | null | undefined;
 let cachedDrafts: PostDraft[] = [];
 
 function readRaw(): string | null {
+  if (memory !== null) return memory;
   try {
-    return localStorage.getItem(DRAFTS_KEY) ?? memory;
+    return localStorage.getItem(DRAFTS_KEY);
   } catch {
-    return memory;
+    return null;
   }
 }
 
@@ -73,24 +75,32 @@ export function readDrafts(): PostDraft[] {
   return cachedDrafts;
 }
 
-function write(drafts: PostDraft[]) {
+/** Where a write landed: on the device, or only in this visit's memory. */
+export type DraftKept = "device" | "visit";
+
+function write(drafts: PostDraft[]): DraftKept {
   const raw = JSON.stringify(drafts);
+  let kept: DraftKept;
   try {
     localStorage.setItem(DRAFTS_KEY, raw);
     memory = null;
+    kept = "device";
   } catch {
+    /* Full, or storage is blocked. */
     memory = raw;
+    kept = "visit";
   }
   listeners.forEach((notify) => notify());
+  return kept;
 }
 
 /** Saves a draft, replacing the one with the same id. */
-export function saveDraft(draft: PostDraft) {
-  write([draft, ...readDrafts().filter((one) => one.id !== draft.id)]);
+export function saveDraft(draft: PostDraft): DraftKept {
+  return write([draft, ...readDrafts().filter((one) => one.id !== draft.id)]);
 }
 
-export function removeDraft(id: string) {
-  write(readDrafts().filter((one) => one.id !== id));
+export function removeDraft(id: string): DraftKept {
+  return write(readDrafts().filter((one) => one.id !== id));
 }
 
 /** Where a draft is opened: the new-post page, naming it. */

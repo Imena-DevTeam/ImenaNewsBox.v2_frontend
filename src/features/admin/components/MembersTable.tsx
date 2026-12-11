@@ -257,6 +257,20 @@ export function MembersTable({
     setChanged(next.id);
   };
 
+  /* An author follows the person it is linked to, so the panel never offers
+     one that somebody else now has, nor hides one nobody has any more. */
+  const followAuthor = (personId: string, authorId: string | null) =>
+    setAuthors(
+      (was) =>
+        was?.map((author) =>
+          author.id === authorId
+            ? { ...author, userId: personId }
+            : author.userId === personId
+              ? { ...author, userId: null }
+              : author,
+        ) ?? null,
+    );
+
   const close = () => {
     setEditing(null);
     setAdding(false);
@@ -275,7 +289,10 @@ export function MembersTable({
       }
       const outcome = await updateMember(editing.id, changes);
       if (!outcome.ok) return outcome;
-      put(outcome.person ?? applied(editing, fields, choices));
+      const saved = outcome.person ?? applied(editing, fields, choices);
+      put(saved);
+      /* Made a plain member, a writer loses their author. */
+      followAuthor(saved.id, saved.sanityAuthorId);
       say(outcome.message);
       close();
       return null;
@@ -348,8 +365,6 @@ export function MembersTable({
     say(outcome.message);
   };
 
-  /* The author follows the person it is linked to, so the panel never
-     offers one that somebody else now has. */
   const link = async (person: FamilyMember, authorId: string | null) => {
     setBusy(person.id);
     const outcome = await linkAuthor(person.id, authorId);
@@ -358,17 +373,10 @@ export function MembersTable({
     if (!outcome.ok) return;
     const next = outcome.person ?? { ...person, sanityAuthorId: authorId };
     put(next);
-    setEditing(next);
-    setAuthors(
-      (was) =>
-        was?.map((author) =>
-          author.id === next.sanityAuthorId
-            ? { ...author, userId: person.id }
-            : author.userId === person.id
-              ? { ...author, userId: null }
-              : author,
-        ) ?? null,
-    );
+    /* Only the record still open takes the answer: the panel may have been
+       closed, or another person opened, while the backend answered. */
+    setEditing((open) => (open?.id === person.id ? next : open));
+    followAuthor(person.id, next.sanityAuthorId);
   };
 
   const withoutBirthday = missingBirthday(
