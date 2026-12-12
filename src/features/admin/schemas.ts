@@ -1,4 +1,6 @@
-import * as z from "zod";
+/* zod/mini: these schemas reach the browser, and the full zod does not
+   tree-shake. See features/auth/schemas.ts. */
+import * as z from "zod/mini";
 
 /**
  * Add somebody to the register, or edit them: the fields of the backend's
@@ -30,37 +32,41 @@ export function memberEditSchema({
   return z.object({
     fullName: z
       .string()
-      .trim()
-      .min(1, "The member needs a name")
-      .max(100, "At most 100 characters"),
-    familyName: z
-      .string()
-      .trim()
-      .min(1, "A family name is what they log in with")
-      .max(64, "At most 64 characters")
-      .refine(
+      .check(
+        z.trim(),
+        z.minLength(1, "The member needs a name"),
+        z.maxLength(100, "At most 100 characters"),
+      ),
+    familyName: z.string().check(
+      z.trim(),
+      z.minLength(1, "A family name is what they log in with"),
+      z.maxLength(64, "At most 64 characters"),
+      z.refine(
         (name) => !names.has(name.toLowerCase()),
         "Somebody else already logs in with that family name",
       ),
-    email: z
-      .string()
-      .trim()
-      .min(1, "Their login codes and invitation go to this address")
-      .email("That does not look like an email address")
-      .refine(
+    ),
+    email: z.string().check(
+      z.trim(),
+      z.minLength(1, "Their login codes and invitation go to this address"),
+      z.regex(z.regexes.email, "That does not look like an email address"),
+      z.refine(
         (email) => !emails.has(email.toLowerCase()),
         "Somebody else in the register already uses that address",
       ),
-    subFamilyId: z.string().regex(/^\d+$/, "Choose a family branch"),
-    promotionId: z.string().regex(/^\d*$/, "Choose a promotion"),
+    ),
+    subFamilyId: z.string().check(z.regex(/^\d+$/, "Choose a family branch")),
+    promotionId: z.string().check(z.regex(/^\d*$/, "Choose a promotion")),
     bornOn: z
       .string()
-      .refine(
-        (iso) => !iso || (iso >= "1900-01-01" && iso <= today()),
-        "A date of birth between 1900 and today",
+      .check(
+        z.refine(
+          (iso) => !iso || (iso >= "1900-01-01" && iso <= today()),
+          "A date of birth between 1900 and today",
+        ),
       ),
     role: z.enum(["member", "social_media_manager", "admin"], {
-      message: "Choose a role",
+      error: "Choose a role",
     }),
   });
 }
@@ -77,22 +83,19 @@ export type MemberEditValues = z.infer<ReturnType<typeof memberEditSchema>>;
  * public endpoint and the form is only a courtesy to whoever is typing.
  */
 export const memberFieldsSchema = z.object({
-  fullName: z.string().trim().min(1).max(100),
-  familyName: z.string().trim().min(1).max(64),
-  email: z.string().trim().email(),
-  subFamilyId: z.number().int().positive(),
-  promotionId: z.number().int().positive().nullable(),
-  bornOn: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable(),
+  fullName: z.string().check(z.trim(), z.minLength(1), z.maxLength(100)),
+  familyName: z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
+  email: z.string().check(z.trim(), z.regex(z.regexes.email)),
+  subFamilyId: z.int().check(z.positive()),
+  promotionId: z.nullable(z.int().check(z.positive())),
+  bornOn: z.nullable(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))),
   role: z.enum(["member", "social_media_manager", "admin"]),
 });
 
 export type MemberFields = z.infer<typeof memberFieldsSchema>;
 
 /** Only what changed, for an edit. */
-export const memberChangesSchema = memberFieldsSchema.partial();
+export const memberChangesSchema = z.partial(memberFieldsSchema);
 
 export type MemberChanges = z.infer<typeof memberChangesSchema>;
 

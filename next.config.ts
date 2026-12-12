@@ -3,6 +3,37 @@ import type { NextConfig } from "next";
 /** A week fresh, then served stale for a month while it refreshes behind you. */
 const ASSET_CACHE = "public, max-age=604800, stale-while-revalidate=2592000";
 
+/* Sent with every response.
+
+   The policy only says who may frame a page, where a form may post, and
+   what <base> and plugins may do. It does not restrict scripts or styles:
+   Next's hydration scripts are inline, so a script-src without nonces
+   breaks every page, and nonces need middleware on every request, which
+   would stop the public pages being prerendered. That is a separate
+   decision.
+
+   'self', not 'none', for framing: the document viewer shows a resource
+   PDF in an <iframe> from this site. */
+const SECURITY_HEADERS = [
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "frame-ancestors 'self'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "object-src 'none'",
+    ].join("; "),
+  },
+  // For browsers that predate frame-ancestors.
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
@@ -45,6 +76,7 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
       {
         /* Files under public/ are the one thing Next cannot fingerprint, so
            without a rule the browser revalidates every photograph on every

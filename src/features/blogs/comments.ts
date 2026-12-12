@@ -1,4 +1,6 @@
-import { z } from "zod";
+/* zod/mini: these schemas reach the browser, and the full zod does not
+   tree-shake. See features/auth/schemas.ts. */
+import * as z from "zod/mini";
 
 export interface BlogComment {
   id: string;
@@ -12,9 +14,11 @@ export interface BlogComment {
 export const commentSchema = z.object({
   body: z
     .string()
-    .trim()
-    .min(2, "Write a few words first")
-    .max(1000, "Keep it under 1,000 characters"),
+    .check(
+      z.trim(),
+      z.minLength(2, "Write a few words first"),
+      z.maxLength(1000, "Keep it under 1,000 characters"),
+    ),
 });
 
 /** Where this device keeps the comments written on it, per story. */

@@ -17,9 +17,9 @@
     "api:types": "node scripts/api-schema.mjs && openapi-typescript src/types/openapi.json -o src/types/api.gen.ts && prettier --write src/types/openapi.json src/types/api.gen.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage --passWithNoTests",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test",
@@ -28,19 +28,16 @@
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "5.104.2",
-    "@tanstack/react-query-devtools": "5.104.2",
     "canvas-confetti": "1.9.3",
     "clsx": "^2.1.1",
     "lucide-react": "^1.57.0",
     "motion": "^12.43.0",
     "next": "15.5.27",
-    "next-auth": "^5.0.0-beta.32",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-hook-form": "^7.90.0",
     "tailwind-merge": "^3.7.0",
-    "zod": "^4.6.7",
-    "zustand": "^5.0.15"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

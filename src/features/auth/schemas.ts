@@ -1,8 +1,12 @@
-import * as z from "zod";
+/* zod/mini, not zod: these schemas reach the browser through the login,
+   verify and password forms, and the full build of zod does not tree-shake
+   (about 41 kB gzipped on every page with a form). Same checks, same
+   messages; the API is functions instead of chained methods. */
+import * as z from "zod/mini";
 
 /** User login: the family name is the only credential; an OTP follows. */
 export const userLoginSchema = z.object({
-  name: z.string().trim().min(1, "Family name is required"),
+  name: z.string().check(z.trim(), z.minLength(1, "Family name is required")),
 });
 
 /**
@@ -16,10 +20,10 @@ export const userLoginSchema = z.object({
  * administrator role. **The password is what makes it a credential.**
  */
 export const adminLoginSchema = z.object({
-  name: z.string().trim().min(1, "Family name is required"),
+  name: z.string().check(z.trim(), z.minLength(1, "Family name is required")),
   /* Any length: the backend checks it, and a password set before the
      eight-character rule must still open the door. */
-  password: z.string().min(1, "Password is required"),
+  password: z.string().check(z.minLength(1, "Password is required")),
 });
 
 /** One-time password sent to the account's email. */
@@ -28,9 +32,11 @@ export const OTP_LENGTH = 5;
 export const verifySchema = z.object({
   code: z
     .string()
-    .regex(
-      new RegExp(String.raw`^\d{${OTP_LENGTH}}$`),
-      `Enter the ${OTP_LENGTH}-digit code`,
+    .check(
+      z.regex(
+        new RegExp(String.raw`^\d{${OTP_LENGTH}}$`),
+        `Enter the ${OTP_LENGTH}-digit code`,
+      ),
     ),
 });
 
@@ -41,8 +47,10 @@ export const verifySchema = z.object({
  */
 export const newPasswordSchema = z
   .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(256, "Password must be at most 256 characters");
+  .check(
+    z.minLength(8, "Password must be at least 8 characters"),
+    z.maxLength(256, "Password must be at most 256 characters"),
+  );
 
 /**
  * Setting a password, from an administrator's invitation link. The backend
@@ -56,14 +64,16 @@ export const newPasswordSchema = z
 export const setPasswordSchema = z
   .object({
     password: newPasswordSchema,
-    confirm: z.string().min(1, "Type the password again"),
+    confirm: z.string().check(z.minLength(1, "Type the password again")),
   })
   /* On the confirmation field, so the message appears under the field that
      is wrong rather than at the top of the form. */
-  .refine((values) => values.password === values.confirm, {
-    message: "The two passwords are not the same",
-    path: ["confirm"],
-  });
+  .check(
+    z.refine((values) => values.password === values.confirm, {
+      message: "The two passwords are not the same",
+      path: ["confirm"],
+    }),
+  );
 
 /**
  * Asking for a new password: a name, and nothing else.
@@ -73,7 +83,7 @@ export const setPasswordSchema = z
  * reset, which is a takeover with extra steps.
  */
 export const forgotPasswordSchema = z.object({
-  name: z.string().trim().min(1, "Family name is required"),
+  name: z.string().check(z.trim(), z.minLength(1, "Family name is required")),
 });
 
 export type UserLoginValues = z.infer<typeof userLoginSchema>;
