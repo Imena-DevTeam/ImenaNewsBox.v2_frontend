@@ -56,11 +56,12 @@ export const ADMIN_TABS: NavItem[] = [
   { label: "Members", href: ROUTES.ADMIN_MEMBERS },
 ];
 
-/** The studio's three pages, the same row the admin area carries. */
+/** The studio's pages, the same row the admin area carries. */
 export const STUDIO_TABS: NavItem[] = [
   { label: "Overview", href: ROUTES.STUDIO },
   { label: "Posts", href: ROUTES.STUDIO_POSTS },
   { label: "Albums", href: ROUTES.STUDIO_ALBUMS },
+  { label: "Resources", href: ROUTES.STUDIO_RESOURCES },
 ];
 
 /** The member footer's link groups. "Archive" is the family blog. */

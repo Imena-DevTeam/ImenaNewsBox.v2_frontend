@@ -1922,7 +1922,7 @@ Each one is a PR on its own and leaves the gate green.
 | 7   | wishes and upcoming birthdays. **Done**, see below                                                                                                                                             |
 | 8   | blog reading: a Portable Text renderer for the backend's block set, Sanity images. **Done**, see below                                                                                         |
 | 9   | studio posts: image upload, then create, patch or delete by Sanity id; drafts stay on the device. **Done**, see below                                                                          |
-| 10  | resources: list, a route handler streaming the PDF, an upload screen for social media managers and admins                                                                                      |
+| 10  | resources: list, a route handler streaming the PDF, an upload screen for social media managers and admins. **Done**, see below                                                                 |
 | 11  | fixtures retired where the API answers; Playwright against a seeded backend; hosting variables                                                                                                 |
 | 12  | Google sign-in, once everything else works end to end (the user's call, 18 Nov 2026). See below                                                                                                |
 
@@ -2399,6 +2399,48 @@ on `main` after #35 (583 over 70 after the review, 574 over 69 before).
 `/studio/posts/new` 291 kB. `tests/studio.spec.ts` is new, and unproven:
 on this machine every Playwright test that signs in stops at `/verify`
 (the network timeout noted in step 6, on `main` too), so CI is the judge.
+
+### Step 10, applied 13 Dec 2026: the family's documents
+
+| What        | Now                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the list    | `GET /resources`, every page (`_lib/resources.ts` `loadDocuments`); `null` when the backend cannot be asked, and both pages say so                   |
+| the file    | `/resources/<id>/file`, a route handler that streams the backend's PDF with the reader's token; `?download=1` saves it instead                       |
+| reading     | `/resources` takes the list as props: featured first, then the newest; the category row is the backend's four, under the page's labels               |
+| writing     | `/studio/resources` (a **Resources** tab): open, **Edit** in a dialog, **Delete** after a confirmation. `/studio/resources/new` uploads              |
+| the actions | `actions/resources.ts`: `uploadDocument`, `saveDocument` (only what changed; a new PDF first, then the details), `deleteDocument`                    |
+| the shapes  | `features/resources/`: `types.ts` (`FamilyDocument`), `wire.ts`, `categories.ts`, `schemas.ts` (zod/mini)                                            |
+| gone        | `RESOURCES_DATA` and its invented read counts, and three components nothing used: `FeaturedResourceBanner`, `ResourceListItem`, `PaginationControls` |
+
+**Why a route handler.** The backend streams a file only to a request with
+the access token, and the browser never holds one. The viewer's `<iframe>`
+and the download link point at this site, and the Next server asks the
+backend. The response says `private, no-store`, so a document stops being
+readable when its reader is signed out. `content-length` is not passed on:
+fetch undoes a compressed body and keeps the header.
+
+**4 MB from this site.** The backend takes 10 MB, but an upload goes
+through a server action, and on Vercel a request carries at most 4.5 MB
+(the user chose Vercel with a 4 MB cap, 12 Dec 2026). `DOCUMENT_MAX_BYTES`
+refuses more when the file is chosen and again in the action. Reading is
+not capped: Vercel's 4.5 MB limit does not apply to a streamed response, so
+a 10 MB document uploaded elsewhere still opens.
+
+**Files get two minutes.** The client's timeout covers the whole body, and
+the backend fetches the file from Cloudinary before it sends any of it, so
+reading, uploading and replacing a PDF wait `FILE_TIMEOUT_MS` (120 s) rather
+than 10.
+
+**Featured** documents come first on `/resources`; the design has no
+spotlight, so that is all it does.
+
+**Fixture mode** lists the ten sample documents, which all open
+`public/documents/sample-resource.pdf`, and stores nothing.
+
+**Gate:** typecheck, lint and format clean. **618 tests over 77 files.**
+`pnpm build` compiles; `/resources` 224 kB first load, `/studio/resources`
+259 kB, `/studio/resources/new` 257 kB. `tests/resources.spec.ts` is new,
+and signs in, so CI is its judge (see step 9).
 
 ### Step 12, later: Google sign-in
 

@@ -1,5 +1,6 @@
 import type { ApiAuth } from "@/lib/api-auth";
 import { api } from "@/lib/api-client";
+import { FILE_TIMEOUT_MS } from "@/lib/env";
 import type { ListQuery, Paginated } from "@/types/api";
 import type {
   ResourceCategory,
@@ -9,7 +10,8 @@ import type {
 import { ENDPOINTS } from "./endpoints";
 
 /**
- * The family's documents: PDFs, private, at most 10 MB.
+ * The family's documents: PDFs, private, at most 10 MB (4 MB from this
+ * site, which a Vercel request caps).
  *
  * The backend never hands out an address for a file. It streams the file to
  * a signed-in member, so `file` returns the response itself for a route
@@ -46,6 +48,7 @@ export const resourcesService = {
       ...auth,
       query: { download: download || undefined },
       headers: { Accept: "application/pdf" },
+      timeoutMs: FILE_TIMEOUT_MS,
     }),
 
   /* Social media managers and administrators, from here down. */
@@ -59,7 +62,10 @@ export const resourcesService = {
     if (input.featured !== undefined) {
       form.append("featured", String(input.featured));
     }
-    return api.post<ResourceRead>(ENDPOINTS.resources.list, form, auth);
+    return api.post<ResourceRead>(ENDPOINTS.resources.list, form, {
+      ...auth,
+      timeoutMs: FILE_TIMEOUT_MS,
+    });
   },
 
   update: (resourceId: string, changes: ResourceUpdate, auth: ApiAuth) =>
@@ -74,11 +80,10 @@ export const resourcesService = {
   ) => {
     const form = new FormData();
     form.append("file", file, fileName);
-    return api.put<ResourceRead>(
-      ENDPOINTS.resources.file(resourceId),
-      form,
-      auth,
-    );
+    return api.put<ResourceRead>(ENDPOINTS.resources.file(resourceId), form, {
+      ...auth,
+      timeoutMs: FILE_TIMEOUT_MS,
+    });
   },
 
   remove: (resourceId: string, auth: ApiAuth) =>

@@ -223,3 +223,42 @@ export function StudioOverviewSkeleton() {
     </SkeletonPage>
   );
 }
+
+/** The documents list while it streams in: the header, then a row per
+    document with its icon, title, details and two buttons. */
+export function DocumentsSkeleton() {
+  return (
+    <SkeletonPage label="Loading the documents" className="min-w-0 pb-12">
+      <StudioHead />
+      <div className="border-member-border mt-8 divide-y rounded-lg border">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex items-center gap-4 p-4 sm:p-5">
+            <Skeleton className="hidden size-10 shrink-0 sm:block" />
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="mt-2.5 h-3 w-1/2" />
+            </div>
+            <Skeleton className="rounded-pill h-9 w-16" />
+            <Skeleton className="rounded-pill h-9 w-20" />
+          </div>
+        ))}
+      </div>
+    </SkeletonPage>
+  );
+}
+
+/** The upload form while it streams in: the file slot and four fields. */
+export function DocumentFormSkeleton() {
+  return (
+    <SkeletonPage label="Loading the form" className="min-w-0 pb-12">
+      <StudioHead />
+      <div className="mt-8 flex max-w-xl flex-col gap-5">
+        <Skeleton className="rounded-field h-20" />
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="rounded-field h-12" />
+        ))}
+        <Skeleton className="rounded-field h-24" />
+      </div>
+    </SkeletonPage>
+  );
+}

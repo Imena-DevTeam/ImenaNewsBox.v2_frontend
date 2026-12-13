@@ -59,6 +59,15 @@ export function Button({
   );
 }
 
+/** A button's look, for an element that cannot be `Button` or `ButtonLink`:
+    a plain `<a>` to a file, which `Link` would prefetch. */
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+}: { variant?: Variant; size?: Size } = {}): string {
+  return cn(base, VARIANTS[variant], SIZES[size]);
+}
+
 export function ButtonLink({
   variant = "primary",
   size = "md",

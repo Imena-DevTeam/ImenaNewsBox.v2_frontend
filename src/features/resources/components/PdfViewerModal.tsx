@@ -1,9 +1,17 @@
 "use client";
 
 import { Download, ExternalLink, FileText, X } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/Button";
 import { useModalDialog } from "@/components/ui/useModalDialog";
-import type { ResourceItem } from "../types";
+import { cn } from "@/lib/cn";
+import { CATEGORY_LABEL } from "../categories";
+import type { FamilyDocument } from "../types";
+import { fileHref, formatFileSize } from "../wire";
+
+const PUBLISHED = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+});
 
 /**
  * Reading a document without leaving the archive.
@@ -14,17 +22,18 @@ import type { ResourceItem } from "../types";
  * two invented pages of "certified" text in place of the file, which showed
  * the reader something the document does not say.
  *
+ * The file is this site's copy (`/resources/<id>/file`), which the Next
+ * server streams from the backend with the reader's token.
+ *
  * A native <dialog>, like the others in this codebase: Escape, focus trapped
  * inside, the page behind inert, and focus back on the card that opened it.
  */
 export function PdfViewerModal({
   resource,
   onClose,
-  onDownload,
 }: {
-  resource: ResourceItem | null;
+  resource: FamilyDocument | null;
   onClose: () => void;
-  onDownload: (resource: ResourceItem) => void;
 }) {
   const dialog = useModalDialog(resource !== null);
 
@@ -53,21 +62,24 @@ export function PdfViewerModal({
                 {resource.title}
               </h2>
               <p className="text-caption text-muted truncate">
-                {resource.category} · {resource.fileSize} ·{" "}
-                {resource.publishedDate}
+                {CATEGORY_LABEL[resource.category]} ·{" "}
+                {formatFileSize(resource.fileSize)} ·{" "}
+                {PUBLISHED.format(new Date(resource.publishedAt))}
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="hidden sm:inline-flex"
-              onClick={() => onDownload(resource)}
+            <a
+              href={fileHref(resource.id, true)}
+              download={resource.fileName}
+              className={cn(
+                buttonClasses({ variant: "outline", size: "sm" }),
+                "hidden sm:inline-flex",
+              )}
             >
               <Download aria-hidden className="size-4" />
               Download
-            </Button>
+            </a>
             <a
-              href={resource.pdfUrl}
+              href={fileHref(resource.id)}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open in a new tab"
@@ -87,7 +99,7 @@ export function PdfViewerModal({
 
           <iframe
             key={resource.id}
-            src={resource.pdfUrl}
+            src={fileHref(resource.id)}
             title={`${resource.title}, the document`}
             className="bg-member-field min-h-0 w-full flex-1"
           />
@@ -95,10 +107,14 @@ export function PdfViewerModal({
           {/* Phones open PDFs outside the page, so the two actions that work
               everywhere are kept in reach of the thumb. */}
           <footer className="border-member-border flex shrink-0 gap-3 border-t p-3 sm:hidden">
-            <Button className="flex-1" onClick={() => onDownload(resource)}>
+            <a
+              href={fileHref(resource.id, true)}
+              download={resource.fileName}
+              className={cn(buttonClasses(), "flex-1")}
+            >
               <Download aria-hidden className="size-4" />
               Download
-            </Button>
+            </a>
           </footer>
         </div>
       ) : null}

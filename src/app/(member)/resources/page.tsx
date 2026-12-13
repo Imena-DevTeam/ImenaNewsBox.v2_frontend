@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FamilyTagline } from "@/components/layout/FamilyTagline";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ResourcesBrowser } from "@/features/resources/components/ResourcesBrowser";
+import { loadDocuments } from "@/app/(member)/_lib/resources";
 
 export const metadata: Metadata = {
   title: "Family Resources",
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
     "Knowledge we share: official chapter oversight records, guides, and educational materials.",
 };
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+  const documents = await loadDocuments();
   return (
     <div className="min-w-0 pb-12">
       {/* Top Header with title, notification bell, and user avatar */}
@@ -26,8 +28,8 @@ export default function ResourcesPage() {
         />
       </div>
 
-      {/* Interactive Category Filter and Resource Cards Grid */}
-      <ResourcesBrowser />
+      {/* The documents, from the backend (`GET /resources`) */}
+      <ResourcesBrowser documents={documents} />
 
       {/* Family Closing Tagline */}
       <FamilyTagline className="mt-16 md:mt-24" />
