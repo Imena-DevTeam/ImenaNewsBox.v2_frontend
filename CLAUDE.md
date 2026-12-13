@@ -2539,8 +2539,9 @@ action are tested with Google's script and the backend stood in for.
 
 ### Stays on fixtures
 
-Albums and the gallery (and the studio's album tools), likes and comments
-(kept on the device), notifications, branch mottos, the tree's copy. Post drafts live on the device.
+The gallery's video reels (Moments), branch mottos and the tree's copy.
+Post drafts and saved stories live on the device. Albums, likes,
+comments and notifications reached the backend in §26.
 
 ### Risks
 
@@ -2686,3 +2687,20 @@ storage; the backend's decision 80 leaves it until 4 MB proves too small.
 
 **Gate:** typecheck, lint and format clean. **711 tests over 87 files.**
 `pnpm build` compiles; `/gallery` 237 kB first load, `/studio/albums` 276 kB.
+
+### Notifications
+
+| What      | Now                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| loading   | `_lib/notifications.ts` `loadUpdates`, once per page by the member layout; it never throws, so a backend without it leaves the bell empty |
+| sharing   | `components/layout/Updates.tsx` hands them to the bell (two headers) and the footer, so all three agree                                   |
+| the words | `lib/notifications.ts` `updatesFromRead`: a new story, document or album, a wish to you, each linked to where it happened                 |
+| reading   | opening the drawer marks everything read (`markUpdatesSeen` → `POST /notifications/seen`); what was new stays marked for that opening     |
+| birthdays | the coming week's, in their own **Coming up** list, never counted as new                                                                  |
+| gone      | the read record in `localStorage`, `parseRead`, `NOTIFICATIONS_READ_KEY`, and **Mark all read** (opening the drawer is that now)          |
+
+The member layout keeps its data across navigation, so new updates appear
+on the next full load, not on every page change.
+
+**Gate:** typecheck, lint and format clean. **721 tests over 88 files.**
+`pnpm build` compiles.

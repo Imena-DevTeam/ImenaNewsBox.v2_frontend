@@ -10,7 +10,9 @@ import { MemberFooter } from "@/components/layout/MemberFooter";
 import { MinimalFooter } from "@/components/layout/MinimalFooter";
 import { MemberFooterSwitch } from "@/components/layout/MemberFooterSwitch";
 import { requireViewer } from "@/lib/viewer";
+import { UpdatesProvider } from "@/components/layout/Updates";
 import { loadAlbums } from "./_lib/albums";
+import { loadUpdates } from "./_lib/notifications";
 import { loadDirectory } from "./_lib/people";
 import { loadPosts } from "./_lib/posts";
 
@@ -52,10 +54,11 @@ export default async function MemberLayout({
   const { role, person } = await requireViewer();
   /* The palette's people. Read here once, not per page: a layout is not
      rendered again when somebody moves between the pages under it. */
-  const [directory, stories, albums] = await Promise.all([
+  const [directory, stories, albums, updates] = await Promise.all([
     loadDirectory(),
     loadPosts(),
     loadAlbums(),
+    loadUpdates(),
   ]);
 
   return (
@@ -74,29 +77,31 @@ export default async function MemberLayout({
       <OfflineBanner />
 
       <SignedInProvider person={person}>
-        <ToastProvider>
-          <MemberSidebar role={role} />
+        <UpdatesProvider updates={updates}>
+          <ToastProvider>
+            <MemberSidebar role={role} />
 
-          <main
-            id="member-content"
-            className="max-w-page mx-auto w-full min-w-0 flex-1 px-4 pt-6 md:pt-9 md:pr-8 md:pl-30"
-          >
-            {children}
-          </main>
+            <main
+              id="member-content"
+              className="max-w-page mx-auto w-full min-w-0 flex-1 px-4 pt-6 md:pt-9 md:pr-8 md:pl-30"
+            >
+              {children}
+            </main>
 
-          <MemberFooterSwitch
-            minimal={<MinimalFooter />}
-            rich={<MemberFooter />}
-          />
-          <CommandPalette
-            commands={searchCommands(
-              role,
-              directory,
-              stories ?? [],
-              albums ?? [],
-            )}
-          />
-        </ToastProvider>
+            <MemberFooterSwitch
+              minimal={<MinimalFooter />}
+              rich={<MemberFooter />}
+            />
+            <CommandPalette
+              commands={searchCommands(
+                role,
+                directory,
+                stories ?? [],
+                albums ?? [],
+              )}
+            />
+          </ToastProvider>
+        </UpdatesProvider>
       </SignedInProvider>
     </div>
   );
