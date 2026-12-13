@@ -4,15 +4,26 @@ import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FolderPlus, Images, MapPin, Search, Trash2 } from "lucide-react";
+import {
+  deleteAlbum,
+  finishAlbumChanges,
+  openAlbum,
+  removeAlbumPhoto,
+  updateAlbum,
+  type AlbumChanges,
+} from "@/app/actions/albums";
 import { ButtonLink } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toaster";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CONTROL, Picker } from "@/components/ui/Picker";
 import { ROUTES } from "@/constants/routes";
 import type { Album } from "@/features/gallery/data";
 import { cn } from "@/lib/cn";
+import { reach } from "@/lib/reach";
 import { withViewTransition } from "@/lib/viewTransition";
 import type { AlbumValues } from "../schemas";
+import { describeFailures, uploadPhotos } from "../uploadPhotos";
 import { AlbumPanel, type PhotoChanges } from "./AlbumPanel";
 
 type Order = "newest" | "oldest" | "title";
@@ -31,41 +42,54 @@ function readDate(iso: string): string {
   });
 }
 
+/** What the form changed, in the action's names; empty when nothing did. */
+function detailChanges(was: Album, values: AlbumValues): AlbumChanges {
+  const changes: AlbumChanges = {};
+  if (values.title.trim() !== was.title) changes.title = values.title;
+  if (values.place.trim() !== was.location) changes.place = values.place;
+  if (values.takenOn !== was.takenOn) changes.takenOn = values.takenOn;
+  if ((values.description ?? "").trim() !== was.event) {
+    changes.description = values.description ?? "";
+  }
+  return changes;
+}
+
 /**
  * The gallery's albums, and the work on them.
  *
- * Until this page existed `/admin/albums/new` could create an album and
- * nothing could open, rename or remove one: six albums with no way back to
- * them. It is a grid rather than a table because every row's most useful
- * column is the photograph, and a photograph does not fit in a cell.
+ * A grid rather than a table, because every row's most useful column is
+ * the photograph, and a photograph does not fit in a cell. An album with no
+ * photographs is marked: the members' gallery leaves it out until it has
+ * one.
  *
- * An album with no photographs is marked. A full album is the norm, and
- * marking the norm is noise — the same judgement the archive makes about
- * published posts.
+ * The list carries each album's cover and count, not its photographs, so
+ * **Edit** asks for the album first, then opens it. Saving is a few steps
+ * (the details, the photographs taken out, the ones added one at a time,
+ * the cover), each its own request; the toast says what went in and what
+ * did not. Deleting asks first, because nothing brings an album back.
  *
- * Nothing saves: the work runs over a copy of the list in state, and every
- * outcome says so.
- *
- * The cards arrive in order rather than as a wall of nine, and the cover of
- * the album being opened carries into the panel where the browser supports
- * it — which on this page is the whole point of the card, since the cover is
- * the only thing that tells two albums apart at a glance.
+ * The cover of the album being opened carries into the panel where the
+ * browser supports it: on this page the cover is the only thing that tells
+ * two albums apart at a glance.
  */
 export function AlbumsBoard({
   albums,
-  openSlug,
+  opened,
 }: {
   albums: Album[];
-  /** An album a link came here to open — the attention queue sends one. */
-  openSlug?: string;
+  /** An album a link came here to open, with its photographs: the
+      attention queue sends one. */
+  opened?: Album | null;
 }) {
   const [shelf, setShelf] = useState(albums);
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<Order>("newest");
   const [emptyOnly, setEmptyOnly] = useState(false);
-  const [editing, setEditing] = useState<Album | null>(
-    () => albums.find((album) => album.slug === openSlug) ?? null,
-  );
+  /* An album a link came to open arrives with its photographs. */
+  const [editing, setEditing] = useState<Album | null>(opened ?? null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [progress, setProgress] = useState("");
+  const [deleting, setDeleting] = useState<Album | null>(null);
   const toast = useToast();
 
   /* The cover that travels into the panel. It is held for the frame before
@@ -73,10 +97,23 @@ export function AlbumsBoard({
      old state and in the new one, and never in both at once. */
   const [morphing, setMorphing] = useState<string | null>(null);
 
-  const edit = (album: Album) => {
+  const edit = async (album: Album) => {
+    if (opening) return;
+    setOpening(album.slug);
+    const outcome = await reach(openAlbum(album.slug));
+    setOpening(null);
+    if (!outcome.ok || !outcome.album) {
+      toast({
+        message: outcome.ok
+          ? "That album could not be opened."
+          : outcome.message,
+      });
+      return;
+    }
+    const full = outcome.album;
     setMorphing(album.slug);
     withViewTransition(() => {
-      setEditing(album);
+      setEditing(full);
       setMorphing(null);
     });
   };
@@ -89,7 +126,7 @@ export function AlbumsBoard({
     const needle = typed.trim().toLowerCase();
 
     const kept = shelf.filter((album) => {
-      if (emptyOnly && album.photos.length > 0) return false;
+      if (emptyOnly && album.photoCount > 0) return false;
       if (!needle) return true;
       return (
         album.title.toLowerCase().includes(needle) ||
@@ -108,67 +145,83 @@ export function AlbumsBoard({
      sit still when one album in it was renamed. */
   const listing = `${typed}|${order}|${emptyOnly}`;
 
-  // TODO: post to the albums service, and upload through signed URLs.
-  const save = (values: AlbumValues, photos: PhotoChanges) => {
+  const save = async (values: AlbumValues, photos: PhotoChanges) => {
     if (!editing) return;
     const was = editing;
+    const said: string[] = [];
+    let sample = "";
 
-    setShelf((shelf) =>
-      shelf.map((album) =>
-        album.slug === was.slug
-          ? {
-              ...album,
-              title: values.title,
-              location: values.place,
-              date: values.takenOn,
-              event: values.description || album.event,
-              photos: photos.kept,
-              /* The gallery shows the cover, so it has to be one of the
-                 photographs that are still here. */
-              image: photos.kept[photos.coverAt]?.image ?? album.image,
-              alt: photos.kept[photos.coverAt]?.alt ?? album.alt,
-            }
-          : album,
+    const changes = detailChanges(was, values);
+    if (Object.keys(changes).length > 0) {
+      setProgress("Saving the details…");
+      const outcome = await reach(updateAlbum(was.id, changes));
+      if (!outcome.ok) {
+        toast({ message: outcome.message });
+        return;
+      }
+      if (outcome.message) sample = outcome.message;
+    }
+
+    const kept = new Set(photos.kept.map((photo) => photo.id));
+    const gone = was.photos.filter((photo) => !kept.has(photo.id));
+    for (const [index, photo] of gone.entries()) {
+      setProgress(`Taking out photograph ${index + 1} of ${gone.length}…`);
+      const outcome = await reach(removeAlbumPhoto(was.id, photo.id));
+      if (!outcome.ok) said.push(outcome.message);
+    }
+
+    const report = await uploadPhotos(was.id, photos.added, (done, total) =>
+      setProgress(
+        done < total ? `Adding photograph ${done + 1} of ${total}…` : "",
       ),
     );
 
-    const said: string[] = [];
-    if (values.title !== was.title) {
-      said.push(`be renamed to ${values.title}`);
+    const coverId = photos.kept[photos.coverAt]?.id ?? null;
+    if (coverId !== was.coverId && (coverId !== null || gone.length === 0)) {
+      setProgress("Choosing the cover…");
+      const outcome = await reach(updateAlbum(was.id, { coverId }));
+      if (!outcome.ok) said.push(outcome.message);
     }
-    const removed = was.photos.length - photos.kept.length;
-    if (removed > 0) {
-      said.push(`lose ${removed} photograph${removed === 1 ? "" : "s"}`);
+    setProgress("");
+    if (gone.length > 0 || photos.added.length > 0) {
+      await reach(finishAlbumChanges(was.slug));
     }
-    if (photos.added.length > 0) {
-      said.push(
-        `gain ${photos.added.length} photograph${
-          photos.added.length === 1 ? "" : "s"
-        }`,
-      );
+    if (was.sample)
+      sample = "This is the sample gallery, so nothing was stored.";
+
+    const fresh = await reach(openAlbum(was.slug));
+    if (fresh.ok && fresh.album && !sample) {
+      const album = fresh.album;
+      setShelf((all) => all.map((one) => (one.id === album.id ? album : one)));
     }
 
+    const added =
+      report.added > 0
+        ? `${report.added} photograph${report.added === 1 ? "" : "s"} added. `
+        : "";
     toast({
-      message: `${was.title} would ${said.length > 0 ? said.join(", ") : "be saved unchanged"}. Nothing was stored: the albums service does not exist yet.`,
+      message:
+        sample ||
+        [
+          `${values.title} is saved. ${added}`.trim(),
+          describeFailures(report.failed),
+          ...said,
+        ]
+          .filter(Boolean)
+          .join(" "),
     });
     setEditing(null);
   };
 
-  const remove = (album: Album) => {
-    const at = shelf.findIndex((one) => one.slug === album.slug);
-    setShelf((was) => was.filter((one) => one.slug !== album.slug));
-    toast({
-      message: `${album.title} was removed. Nothing was stored.`,
-      action: {
-        label: "Undo",
-        run: () =>
-          setShelf((was) => {
-            const next = [...was];
-            next.splice(Math.min(at, next.length), 0, album);
-            return next;
-          }),
-      },
-    });
+  const remove = async (album: Album) => {
+    setDeleting(null);
+    const outcome = await reach(deleteAlbum(album.id));
+    if (!outcome.ok) {
+      toast({ message: outcome.message });
+      return;
+    }
+    setShelf((all) => all.filter((one) => one.id !== album.id));
+    toast({ message: `${album.title} was deleted, with its photographs.` });
   };
 
   return (
@@ -248,18 +301,26 @@ export function AlbumsBoard({
                 href={`${ROUTES.GALLERY}/${album.slug}`}
                 className="focus-visible:outline-brand group relative block"
               >
-                <Image
-                  src={album.image}
-                  alt={album.alt}
-                  width={480}
-                  height={300}
-                  style={
-                    album.slug === morphing
-                      ? ({ viewTransitionName: "album-open" } as CSSProperties)
-                      : undefined
-                  }
-                  className="h-40 w-full object-cover"
-                />
+                {album.image ? (
+                  <Image
+                    src={album.image}
+                    alt={album.alt}
+                    width={480}
+                    height={300}
+                    style={
+                      album.slug === morphing
+                        ? ({
+                            viewTransitionName: "album-open",
+                          } as CSSProperties)
+                        : undefined
+                    }
+                    className="h-40 w-full object-cover"
+                  />
+                ) : (
+                  <span className="bg-member-panel text-muted flex h-40 w-full items-center justify-center">
+                    <Images aria-hidden className="size-8" />
+                  </span>
+                )}
                 <span className="sr-only">Open {album.title}</span>
               </Link>
 
@@ -271,15 +332,21 @@ export function AlbumsBoard({
                 <p className="text-body-sm text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <span className="flex items-center gap-1.5">
                     <Images aria-hidden className="size-4" />
-                    {album.photos.length}
-                    <span className="sr-only">photographs</span>
+                    {album.photoCount}
+                    <span className="sr-only"> photographs</span>
                   </span>
-                  <span className="flex items-center gap-1.5">
-                    <MapPin aria-hidden className="size-4" />
-                    {album.location}
-                  </span>
-                  <span className="tabular-nums">{readDate(album.date)}</span>
-                  {album.photos.length === 0 ? (
+                  {album.location ? (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin aria-hidden className="size-4" />
+                      {album.location}
+                    </span>
+                  ) : null}
+                  {album.takenOn ? (
+                    <span className="tabular-nums">
+                      {readDate(album.takenOn)}
+                    </span>
+                  ) : null}
+                  {album.photoCount === 0 ? (
                     <span className="text-caption bg-member-tint text-brand rounded-full px-2.5 py-1 font-semibold">
                       No photographs
                     </span>
@@ -289,10 +356,12 @@ export function AlbumsBoard({
                 <div className="mt-4 flex items-center gap-1 pt-1">
                   <button
                     type="button"
-                    onClick={() => edit(album)}
-                    className="text-body-sm text-brand focus-visible:outline-brand hover:bg-member-tint rounded-pill h-10 px-3 font-semibold"
+                    onClick={() => void edit(album)}
+                    disabled={opening !== null}
+                    aria-busy={opening === album.slug}
+                    className="text-body-sm text-brand focus-visible:outline-brand hover:bg-member-tint rounded-pill h-10 px-3 font-semibold disabled:opacity-60"
                   >
-                    Edit
+                    {opening === album.slug ? "Opening…" : "Edit"}
                     <span className="sr-only">{` ${album.title}`}</span>
                   </button>
                   <Link
@@ -303,8 +372,8 @@ export function AlbumsBoard({
                   </Link>
                   <button
                     type="button"
-                    onClick={() => remove(album)}
-                    aria-label={`Remove ${album.title}`}
+                    onClick={() => setDeleting(album)}
+                    aria-label={`Delete ${album.title}`}
                     className="text-muted hover:text-danger focus-visible:outline-brand transition-fast ml-auto flex size-10 items-center justify-center rounded-full"
                   >
                     <Trash2 aria-hidden className="size-4" />
@@ -319,8 +388,24 @@ export function AlbumsBoard({
       <AlbumPanel
         open={editing !== null}
         album={editing}
+        progress={progress}
         onSave={save}
         onClose={() => setEditing(null)}
+      />
+
+      <ConfirmDialog
+        open={deleting !== null}
+        destructive
+        title="Delete this album?"
+        description={
+          <>
+            “{deleting?.title}” and every photograph in it leave the gallery for
+            everybody. This cannot be undone.
+          </>
+        }
+        confirmLabel="Delete the album"
+        onConfirm={() => deleting && void remove(deleting)}
+        onCancel={() => setDeleting(null)}
       />
     </div>
   );

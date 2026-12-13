@@ -16,7 +16,7 @@ import {
 import { StudioTabs } from "@/features/studio/components/StudioTabs";
 import { recentlyPublished, studioAttention } from "@/features/studio/data";
 import { requireViewer } from "@/lib/viewer";
-import { FEATURED_ALBUMS } from "@/features/gallery/data";
+import { loadAlbums } from "@/app/(member)/_lib/albums";
 import { loadPosts } from "@/app/(member)/_lib/posts";
 
 export const metadata: Metadata = {
@@ -25,8 +25,12 @@ export const metadata: Metadata = {
 };
 
 export default async function StudioPage() {
-  const [{ person }, posts] = await Promise.all([requireViewer(), loadPosts()]);
-  const waiting = studioAttention();
+  const [{ person }, posts, albums] = await Promise.all([
+    requireViewer(),
+    loadPosts(),
+    loadAlbums(),
+  ]);
+  const waiting = studioAttention(albums ?? []);
 
   /* Fixed at render on the server and handed down, so the server and the
      client agree what "2 hours ago" means. */
@@ -55,17 +59,22 @@ export default async function StudioPage() {
       value: <DraftCount className={figure} />,
       href: ROUTES.STUDIO_POSTS,
     },
-    {
-      label: "Albums",
-      value: (
-        <CountUp
-          value={FEATURED_ALBUMS.length}
-          durationMs={420}
-          className={figure}
-        />
-      ),
-      href: ROUTES.STUDIO_ALBUMS,
-    },
+    /* Absent rather than zero when the gallery cannot be asked. */
+    ...(albums
+      ? [
+          {
+            label: "Albums",
+            value: (
+              <CountUp
+                value={albums.length}
+                durationMs={420}
+                className={figure}
+              />
+            ),
+            href: ROUTES.STUDIO_ALBUMS,
+          },
+        ]
+      : []),
   ];
 
   return (

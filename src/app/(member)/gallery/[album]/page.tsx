@@ -1,35 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlbumView } from "@/features/gallery/components/AlbumView";
-import { FEATURED_ALBUMS, albumBySlug } from "@/features/gallery/data";
+import { loadAlbum } from "@/app/(member)/_lib/albums";
 
-export function generateStaticParams() {
-  return FEATURED_ALBUMS.map((album) => ({ album: album.slug }));
-}
+type Params = { params: Promise<{ album: string }> };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ album: string }>;
-}): Promise<Metadata> {
-  const { album } = await params;
-  const found = albumBySlug(album);
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const found = await loadAlbum((await params).album).catch(() => null);
   if (!found) return { title: "Album" };
-
   return {
     title: found.title,
-    description: `${found.photos.length} photographs from ${found.title}.`,
+    description: `${found.photoCount} photographs from ${found.title}.`,
   };
 }
 
-export default async function AlbumPage({
-  params,
-}: {
-  params: Promise<{ album: string }>;
-}) {
-  const { album } = await params;
-  const found = albumBySlug(album);
+/** One album with its photographs (`GET /albums/{slug}`). */
+export default async function AlbumPage({ params }: Params) {
+  const found = await loadAlbum((await params).album);
   if (!found) notFound();
-
   return <AlbumView album={found} />;
 }

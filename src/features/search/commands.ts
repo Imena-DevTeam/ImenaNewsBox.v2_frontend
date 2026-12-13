@@ -7,7 +7,7 @@ import {
 } from "@/constants/nav";
 import { ROUTES } from "@/constants/routes";
 import { TRINITY } from "@/features/families/data";
-import { FEATURED_ALBUMS } from "@/features/gallery/data";
+import { shownAlbums, type Album } from "@/features/gallery/data";
 import { mayUseStudio, type Role } from "@/lib/session";
 import type { DirectoryEntry } from "@/types/member";
 import type { BlogPost } from "@/types/post";
@@ -29,14 +29,16 @@ function pages(items: NavItem[], prefix = ""): Command[] {
  * JavaScript. A member is taken to the relative's own page; an
  * administrator to the person's record in the register.
  *
- * The people are the directory (`GET /users`) and the stories the blog
- * (`GET /posts`), or their samples in fixture mode, both loaded by the
- * member layout. Albums stay on fixtures (CLAUDE.md §23).
+ * The people are the directory (`GET /users`), the stories the blog
+ * (`GET /posts`) and the albums the gallery's (`GET /albums`, only those
+ * with a photograph, as the gallery shows them), or their samples in
+ * fixture mode, all loaded by the member layout.
  */
 export function searchCommands(
   role: Role | null,
   people: DirectoryEntry[],
   stories: BlogPost[],
+  albums: Album[],
 ): Command[] {
   const branchName = new Map(TRINITY.map((b) => [b.slug, b.name]));
   const isAdmin = role === "admin";
@@ -62,11 +64,11 @@ export function searchCommands(
       ...(post.category ? { hint: post.category } : {}),
       href: `${ROUTES.BLOGS}/${post.slug}`,
     })),
-    ...FEATURED_ALBUMS.map((album) => ({
+    ...shownAlbums(albums).map((album) => ({
       id: `album-${album.slug}`,
       label: album.title,
       group: "Albums",
-      hint: album.location,
+      ...(album.location ? { hint: album.location } : {}),
       href: `${ROUTES.GALLERY}/${album.slug}`,
     })),
   ];

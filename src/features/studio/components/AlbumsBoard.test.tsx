@@ -1,5 +1,5 @@
 import { ToastProvider } from "@/components/ui/Toaster";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -7,8 +7,35 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { FEATURED_ALBUMS } from "@/features/gallery/data";
+import { FEATURED_ALBUMS, type Album } from "@/features/gallery/data";
 import { AlbumsBoard } from "./AlbumsBoard";
+
+const actions = vi.hoisted(() => ({
+  openAlbum: vi.fn(),
+  updateAlbum: vi.fn(),
+  deleteAlbum: vi.fn(),
+  addAlbumPhoto: vi.fn(),
+  removeAlbumPhoto: vi.fn(),
+  createAlbum: vi.fn(),
+  finishAlbumChanges: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/app/actions/albums", () => actions);
+
+afterEach(() => {
+  for (const action of Object.values(actions)) action.mockReset();
+  actions.finishAlbumChanges.mockResolvedValue({ ok: true });
+});
+
+/* The list as the backend sends it: covers and counts, no photographs. */
+const listed: Album[] = FEATURED_ALBUMS.map((album) => ({
+  ...album,
+  photos: [],
+  sample: false,
+}));
+const full = (slug: string): Album => ({
+  ...FEATURED_ALBUMS.find((album) => album.slug === slug)!,
+  sample: false,
+});
 
 /* The status line, then whatever the toast is saying about the last action. */
 const status = () =>
@@ -21,40 +48,47 @@ const cards = () => screen.getAllByRole("listitem").length;
 const titles = () =>
   screen.getAllByRole("heading", { level: 3 }).map((one) => one.textContent);
 
+function show(albums: Album[] = listed, opened?: Album) {
+  render(<AlbumsBoard albums={albums} opened={opened} />, {
+    wrapper: ToastProvider,
+  });
+}
+
+/** Opens the first card's album, as the server answers it. */
+async function editFirst() {
+  const slug = titles()[0] && listed.find((a) => a.title === titles()[0])!.slug;
+  actions.openAlbum.mockResolvedValue({ ok: true, album: full(slug!) });
+  fireEvent.click(
+    within(screen.getAllByRole("listitem")[0]!).getByText("Edit"),
+  );
+  await waitFor(() =>
+    expect(document.querySelector("dialog")?.hasAttribute("open")).toBe(true),
+  );
+  return within(document.querySelector("dialog")!);
+}
+
 describe("AlbumsBoard", () => {
   it("shows every album, newest first", () => {
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} />, {
-      wrapper: ToastProvider,
-    });
-
-    expect(cards()).toBe(FEATURED_ALBUMS.length);
-    expect(status()).toMatch(
-      `${FEATURED_ALBUMS.length} of ${FEATURED_ALBUMS.length} albums`,
-    );
+    show();
+    expect(cards()).toBe(listed.length);
+    expect(status()).toMatch(`${listed.length} of ${listed.length} albums`);
   });
 
   it("finds an album by its place", () => {
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} />, {
-      wrapper: ToastProvider,
-    });
-
+    show();
     fireEvent.change(screen.getByLabelText("Search albums"), {
-      target: { value: FEATURED_ALBUMS[0]!.location },
+      target: { value: listed[0]!.location },
     });
-
     expect(cards()).toBeGreaterThan(0);
-    expect(cards()).toBeLessThanOrEqual(FEATURED_ALBUMS.length);
+    expect(cards()).toBeLessThanOrEqual(listed.length);
   });
 
   /* Several albums share a date, so "oldest" is not simply the reverse of
-     "newest" — what has to hold is the direction. */
+     "newest": what has to hold is the direction. */
   it("orders by date either way round, and by title on request", () => {
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} />, {
-      wrapper: ToastProvider,
-    });
-
+    show();
     const dateOf = (title: string | null) =>
-      FEATURED_ALBUMS.find((album) => album.title === title)?.date ?? "";
+      listed.find((album) => album.title === title)?.date ?? "";
 
     const newest = titles().map(dateOf);
     expect(newest).toEqual([...newest].sort().reverse());
@@ -74,88 +108,125 @@ describe("AlbumsBoard", () => {
     );
   });
 
-  /* A full album is the norm, so only an empty one is marked. Every album in
-     the fixture has photographs, which is also why the attention queue never
-     had an empty album to report. */
-  it("marks no album when every album has photographs", () => {
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} />, {
-      wrapper: ToastProvider,
-    });
+  it("marks an album with no photographs, and finds it", () => {
+    const empty: Album = {
+      ...listed[0]!,
+      id: "empty",
+      slug: "empty",
+      title: "Not yet",
+      image: null,
+      coverId: null,
+      photoCount: 0,
+    };
+    show([empty, ...listed.slice(1)]);
 
-    expect(screen.queryByText("No photographs")).not.toBeInTheDocument();
-
+    expect(screen.getByText("No photographs")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("With no photographs"));
-    expect(screen.getByText("No albums match that.")).toBeInTheDocument();
+    expect(titles()).toEqual(["Not yet"]);
   });
 
-  it("renames an album, and says nothing was stored", async () => {
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} />, {
-      wrapper: ToastProvider,
+  it("opens an album with its photographs, asked of the server", async () => {
+    show();
+    const panel = await editFirst();
+
+    expect(actions.openAlbum).toHaveBeenCalledWith(
+      listed.find((a) => a.title === titles()[0])!.slug,
+    );
+    expect(panel.getAllByRole("button", { name: /^Remove / }).length).toBe(
+      full(actions.openAlbum.mock.calls[0]![0] as string).photos.length,
+    );
+  });
+
+  it("saves only the details that changed, then shows the album as stored", async () => {
+    show();
+    const panel = await editFirst();
+    const was = full(actions.openAlbum.mock.calls[0]![0] as string);
+    actions.updateAlbum.mockResolvedValue({ ok: true, album: was });
+    actions.openAlbum.mockResolvedValue({
+      ok: true,
+      album: { ...was, title: "The long table, 2026" },
     });
 
-    const album = titles()[0]!;
-    fireEvent.click(screen.getAllByText("Edit")[0]!);
-
-    /* The card's own heading carries the same name, so the panel's is read
-       inside the panel. */
-    const panel = within(document.querySelector("dialog")!);
-    expect(panel.getByRole("heading", { name: album })).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Album title"), {
+    fireEvent.change(panel.getByLabelText("Album title"), {
       target: { value: "The long table, 2026" },
     });
-    fireEvent.click(screen.getByText("Save changes"));
+    fireEvent.click(panel.getByText("Save changes"));
 
-    await waitFor(() =>
-      expect(status()).toMatch(
-        new RegExp(`${album} would be renamed to The long table, 2026`),
-      ),
-    );
-    expect(status()).toMatch(/Nothing was stored/);
+    await waitFor(() => expect(status()).toMatch(/is saved/));
+    expect(actions.updateAlbum).toHaveBeenCalledWith(was.id, {
+      title: "The long table, 2026",
+    });
     expect(titles()).toContain("The long table, 2026");
   });
 
-  it("removes an album at once, and puts it back on Undo", async () => {
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} />, {
-      wrapper: ToastProvider,
-    });
+  it("takes a photograph out of an album", async () => {
+    show();
+    const panel = await editFirst();
+    const was = full(actions.openAlbum.mock.calls[0]![0] as string);
+    actions.removeAlbumPhoto.mockResolvedValue({ ok: true });
 
-    const album = FEATURED_ALBUMS[1]!;
-    fireEvent.click(screen.getByLabelText(`Remove ${album.title}`));
-
-    expect(cards()).toBe(FEATURED_ALBUMS.length - 1);
-    expect(status()).toMatch(new RegExp(`${album.title} was removed`));
-
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(cards()).toBe(FEATURED_ALBUMS.length);
-    expect(screen.getByLabelText(`Remove ${album.title}`)).toBeInTheDocument();
-  });
-  /* She could only rename an album until 11 Nov 2026. The queue's own row
-     said "Add photographs" and linked here, where she could not. */
-  it("removes a photograph from an album that already exists", async () => {
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} />, {
-      wrapper: ToastProvider,
-    });
-
-    fireEvent.click(
-      within(screen.getAllByRole("listitem")[0]!).getByText("Edit"),
-    );
-
-    const panel = within(document.querySelector("dialog")!);
-    const first = panel.getAllByRole("button", { name: /^Remove / })[0]!;
-    fireEvent.click(first);
-
+    fireEvent.click(panel.getAllByRole("button", { name: /^Remove / })[1]!);
     fireEvent.click(panel.getByText("Save changes"));
 
-    await waitFor(() => expect(status()).toMatch(/would lose 1 photograph/));
-    expect(status()).toMatch(/Nothing was stored/);
+    await waitFor(() => expect(status()).toMatch(/is saved/));
+    expect(actions.removeAlbumPhoto).toHaveBeenCalledWith(
+      was.id,
+      was.photos[1]!.id,
+    );
+    expect(actions.updateAlbum).not.toHaveBeenCalled();
+    /* The gallery is refreshed once, after the photographs, not for each. */
+    expect(actions.finishAlbumChanges).toHaveBeenCalledTimes(1);
+  });
+
+  it("says plainly when nothing was stored", async () => {
+    show();
+    const panel = await editFirst();
+    actions.updateAlbum.mockResolvedValue({
+      ok: true,
+      album: null,
+      message: "This is the sample gallery, so nothing was stored.",
+    });
+
+    fireEvent.change(panel.getByLabelText("Album title"), {
+      target: { value: "Renamed" },
+    });
+    fireEvent.click(panel.getByText("Save changes"));
+
+    await waitFor(() => expect(status()).toMatch(/nothing was stored/));
+    expect(titles()).not.toContain("Renamed");
+  });
+
+  it("asks before deleting an album, then takes it away", async () => {
+    show();
+    actions.deleteAlbum.mockResolvedValue({ ok: true });
+    const album = listed[1]!;
+
+    fireEvent.click(screen.getByLabelText(`Delete ${album.title}`));
+    expect(actions.deleteAlbum).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete the album" }));
+
+    await waitFor(() => expect(cards()).toBe(listed.length - 1));
+    expect(actions.deleteAlbum).toHaveBeenCalledWith(album.id);
+    expect(status()).toMatch(new RegExp(`${album.title} was deleted`));
+  });
+
+  it("keeps an album the server would not delete, and says why", async () => {
+    show();
+    actions.deleteAlbum.mockResolvedValue({
+      ok: false,
+      message: "We could not reach the server. Try again in a moment.",
+    });
+
+    fireEvent.click(screen.getByLabelText(`Delete ${listed[1]!.title}`));
+    fireEvent.click(screen.getByRole("button", { name: "Delete the album" }));
+
+    await waitFor(() => expect(status()).toMatch(/could not reach/));
+    expect(cards()).toBe(listed.length);
   });
 
   it("opens the album a link asked about", () => {
     const album = FEATURED_ALBUMS[2]!;
-    render(<AlbumsBoard albums={FEATURED_ALBUMS} openSlug={album.slug} />, {
-      wrapper: ToastProvider,
-    });
+    show(listed, album);
 
     const panel = within(document.querySelector("dialog")!);
     expect(
@@ -167,10 +238,8 @@ describe("AlbumsBoard", () => {
   });
 
   it("says when an album it opens is empty", () => {
-    const empty = { ...FEATURED_ALBUMS[0]!, photos: [] };
-    render(<AlbumsBoard albums={[empty]} openSlug={empty.slug} />, {
-      wrapper: ToastProvider,
-    });
+    const empty = { ...FEATURED_ALBUMS[0]!, photos: [], photoCount: 0 };
+    show([empty], empty);
 
     const panel = within(document.querySelector("dialog")!);
     expect(panel.getByText(/The album is empty/)).toBeInTheDocument();

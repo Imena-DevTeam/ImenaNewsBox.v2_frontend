@@ -12,7 +12,7 @@ export function AlbumView({ album }: { album: Album }) {
     <div className="min-w-0">
       <PageHeader
         title={album.title}
-        subtitle={`${album.photos.length} photographs`}
+        subtitle={`${album.photoCount} ${album.photoCount === 1 ? "photograph" : "photographs"}`}
       />
 
       <div>
@@ -24,11 +24,19 @@ export function AlbumView({ album }: { album: Album }) {
           Back to the gallery
         </Link>
 
-        <AlbumGrid title={album.title} photos={album.photos} />
+        {album.photos.length > 0 ? (
+          <AlbumGrid title={album.title} photos={album.photos} />
+        ) : (
+          <p className="text-body text-muted mt-10 text-center">
+            No photographs in this album yet.
+          </p>
+        )}
 
-        <p className="text-caption text-muted mt-8 text-center">
-          Sample album, shown until the family gallery is connected.
-        </p>
+        {album.sample ? (
+          <p className="text-caption text-muted mt-8 text-center">
+            Sample album, shown until the family gallery is connected.
+          </p>
+        ) : null}
 
         <FamilyTagline className="mt-14 md:mt-22" />
       </div>
