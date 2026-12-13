@@ -76,6 +76,9 @@ export function safeReturnPath(
     return null;
   }
   if (url.origin !== HERE) return null;
+  /* Dots collapse as it is parsed, so `/.//evil.com` is on this origin but
+     its path is `//evil.com`, which the next parse reads as another site. */
+  if (url.pathname.startsWith("//")) return null;
   if (refuse.some((path) => url.pathname === path)) return null;
   return `${url.pathname}${url.search}${url.hash}`;
 }

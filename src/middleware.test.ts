@@ -265,6 +265,9 @@ describe("middleware, a signed-in device at the login", () => {
       /* The parser drops tabs and newlines, so these are //evil.example. */
       "/\t/evil.example",
       "/\n/evil.example",
+      /* The parser drops the dots, so these become //evil.example. */
+      "/.//evil.example",
+      "/x/..//evil.example",
       "/login",
       "/./login",
     ]) {

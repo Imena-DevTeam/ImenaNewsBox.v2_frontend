@@ -181,6 +181,11 @@ describe("safeReturnPath", () => {
     ["/\t/evil.com"],
     ["/\n/evil.com"],
     ["/\r/evil.com"],
+    /* On this origin as written, but the dots collapse to "//evil.com". */
+    ["/.//evil.com"],
+    ["/x/..//evil.com"],
+    ["/%2e//evil.com"],
+    ["/./\\evil.com"],
     ["https://evil.com"],
     ["javascript:alert(1)"],
     ["evil.com"],
