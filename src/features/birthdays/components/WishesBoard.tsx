@@ -11,6 +11,7 @@ import { ROUTES } from "@/constants/routes";
 import type { MyWishes, Wish } from "@/types/wish";
 import { formatWishDate } from "../data";
 import { WISH_MAX_LENGTH } from "../schemas";
+import { reach } from "@/lib/reach";
 
 /**
  * The signed-in person's wishes: the ones they received, then the ones they
@@ -48,7 +49,7 @@ export function WishesBoard({ wishes }: { wishes: MyWishes | null }) {
   const save = async (wish: Wish) => {
     setBusy(true);
     setRefused(null);
-    const outcome = await updateWish(wish.id, draft);
+    const outcome = await reach(updateWish(wish.id, draft));
     setBusy(false);
     if (!outcome.ok) {
       setRefused(outcome.message);
@@ -61,7 +62,7 @@ export function WishesBoard({ wishes }: { wishes: MyWishes | null }) {
 
   const remove = async (wish: Wish) => {
     setRemoving(null);
-    const outcome = await deleteWish(wish.id);
+    const outcome = await reach(deleteWish(wish.id));
     toast({ message: outcome.message });
     if (outcome.ok) setGone((was) => new Set(was).add(wish.id));
   };

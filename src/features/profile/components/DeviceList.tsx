@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toaster";
 import { timeAgo } from "@/lib/notifications";
 import type { Device } from "@/types/member";
+import { reach } from "@/lib/reach";
 
 function readDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
@@ -39,7 +40,7 @@ export function DeviceList({
 
   const signOut = async (device: Device) => {
     setBusy(device.id);
-    const outcome = await signOutDevice(device.id);
+    const outcome = await reach(signOutDevice(device.id));
     setBusy(null);
     toast({
       message: outcome.ok ? `${device.label} was signed out.` : outcome.message,

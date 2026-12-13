@@ -22,6 +22,7 @@ import {
 } from "../schemas";
 import type { FamilyDocument } from "../types";
 import { formatFileSize } from "../wire";
+import { reach } from "@/lib/reach";
 
 const FIELD =
   "rounded-field bg-surface border-field-border text-text transition-fast w-full border px-4";
@@ -115,8 +116,8 @@ export function DocumentForm({
     startTransition(async () => {
       answer(
         document
-          ? await saveDocument(document.id, form)
-          : await uploadDocument(form),
+          ? await reach(saveDocument(document.id, form))
+          : await reach(uploadDocument(form)),
       );
     });
   });

@@ -11,6 +11,7 @@ import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
   RETURN_PARAM,
+  safeReturnPath,
   SESSION_COOKIE,
   createSessionToken,
   isAdminPath,
@@ -140,17 +141,11 @@ async function pastTheLogin(request: NextRequest) {
   if (adminDoor && session.role !== "admin") return NextResponse.next();
 
   /* Only ever a plain path on this site, and never a login page itself. */
-  const requested = request.nextUrl.searchParams.get(RETURN_PARAM) ?? "";
   const next =
-    requested.startsWith("/") &&
-    !requested.startsWith("//") &&
-    !requested.startsWith("/\\") &&
-    !requested.startsWith(ROUTES.LOGIN) &&
-    !requested.startsWith(ROUTES.ADMIN_LOGIN)
-      ? requested
-      : adminDoor
-        ? ROUTES.ADMIN
-        : ROUTES.DASHBOARD;
+    safeReturnPath(request.nextUrl.searchParams.get(RETURN_PARAM), [
+      ROUTES.LOGIN,
+      ROUTES.ADMIN_LOGIN,
+    ]) ?? (adminDoor ? ROUTES.ADMIN : ROUTES.DASHBOARD);
   return NextResponse.redirect(new URL(next, request.url));
 }
 

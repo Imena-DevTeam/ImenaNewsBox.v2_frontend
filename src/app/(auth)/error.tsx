@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ROUTES } from "@/constants/routes";
+import { useRetry } from "@/hooks/useRetry";
 
 /**
  * The sign-in pages carry no navigation of their own, so a failure here would
@@ -16,6 +17,7 @@ export default function AuthError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const retry = useRetry(reset);
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
       <p className="text-caption text-brand font-semibold tracking-widest uppercase">
@@ -33,7 +35,7 @@ export default function AuthError({
       ) : null}
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Button onClick={reset}>
+        <Button onClick={retry}>
           <RefreshCw aria-hidden className="size-4" />
           Try again
         </Button>

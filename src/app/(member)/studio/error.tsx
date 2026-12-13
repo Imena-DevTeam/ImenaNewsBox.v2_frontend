@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ROUTES } from "@/constants/routes";
 import { StudioTabs } from "@/features/studio/components/StudioTabs";
+import { useRetry } from "@/hooks/useRetry";
 
 /**
  * A failure in the studio keeps the member frame, and the tab row with it,
@@ -20,6 +21,7 @@ export default function StudioError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const retry = useRetry(reset);
   return (
     <div className="section-enter min-w-0 pb-12">
       <StudioTabs />
@@ -42,7 +44,7 @@ export default function StudioError({
         ) : null}
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <Button variant="brand" onClick={reset}>
+          <Button variant="brand" onClick={retry}>
             <RefreshCw aria-hidden className="size-4" />
             Try again
           </Button>

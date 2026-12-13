@@ -9,7 +9,12 @@ import {
 } from "@/constants/member";
 import { apiAuth } from "@/lib/api-auth";
 import { authMode } from "@/lib/auth-mode";
-import { readSession, SESSION_COOKIE, type Role } from "@/lib/session";
+import {
+  readSession,
+  REFRESH_COOKIE,
+  SESSION_COOKIE,
+  type Role,
+} from "@/lib/session";
 import { usersService } from "@/services/users.service";
 import { ApiError } from "@/types/api";
 import type { UserRead } from "@/types/wire";
@@ -55,7 +60,21 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   }
 
   const auth = await apiAuth();
-  if (!auth.token) return null;
+  if (!auth.token) {
+    /* No access token but a refresh token: the middleware tried to refresh
+       and could not (the backend was unreachable, or another request was
+       refreshing). That is not a signed-out visitor. Sending them to
+       /session-ended, which cannot reach the backend either and sends them
+       back here, went round until the browser gave up ("too many
+       redirects"); the error page lets them try again instead. */
+    if ((await cookies()).get(REFRESH_COOKIE)?.value) {
+      throw new ApiError(0, {
+        code: "network",
+        message: "We could not reach the server. Please try again in a moment.",
+      });
+    }
+    return null;
+  }
   try {
     const account = await usersService.me(auth);
     return {

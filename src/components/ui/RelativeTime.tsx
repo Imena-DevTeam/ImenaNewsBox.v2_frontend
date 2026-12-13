@@ -43,7 +43,7 @@ export function RelativeTime({
   className?: string;
 }) {
   const at = new Date(iso);
-  const exact = at.toLocaleString("en-GB", {
+  const exact = at.toLocaleString("en-US", {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "UTC",

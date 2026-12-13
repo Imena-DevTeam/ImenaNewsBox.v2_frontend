@@ -37,6 +37,7 @@ import {
   type MemberFields,
 } from "../schemas";
 import { MemberPanel, type SaveRefusal } from "./MemberPanel";
+import { reach } from "@/lib/reach";
 
 /** How many rows before the list stops and offers the rest. */
 const PAGE = 25;
@@ -287,7 +288,7 @@ export function MembersTable({
         close();
         return null;
       }
-      const outcome = await updateMember(editing.id, changes);
+      const outcome = await reach(updateMember(editing.id, changes));
       if (!outcome.ok) return outcome;
       const saved = outcome.person ?? applied(editing, fields, choices);
       put(saved);
@@ -298,7 +299,7 @@ export function MembersTable({
       return null;
     }
 
-    const outcome = await addMember(fields);
+    const outcome = await reach(addMember(fields));
     if (!outcome.ok) return outcome;
     const blank: FamilyMember = {
       id: `m-new-${register.length + 1}`,
@@ -327,7 +328,7 @@ export function MembersTable({
   const deactivate = async (person: FamilyMember) => {
     setDeactivating(null);
     setBusy(person.id);
-    const outcome = await deactivateMember(person.id);
+    const outcome = await reach(deactivateMember(person.id));
     setBusy(null);
     if (!outcome.ok) {
       say(outcome.message);
@@ -344,7 +345,7 @@ export function MembersTable({
      sample register can put back the status it had. */
   const reactivate = async (person: FamilyMember) => {
     setBusy(person.id);
-    const outcome = await reactivateMember(person.id);
+    const outcome = await reach(reactivateMember(person.id));
     setBusy(null);
     if (!outcome.ok) {
       say(outcome.message);
@@ -359,7 +360,7 @@ export function MembersTable({
 
   const resend = async (person: FamilyMember) => {
     setBusy(person.id);
-    const outcome = await sendNewLink(person.id);
+    const outcome = await reach(sendNewLink(person.id));
     setBusy(null);
     if (outcome.ok && outcome.person) put(outcome.person);
     say(outcome.message);
@@ -367,7 +368,7 @@ export function MembersTable({
 
   const link = async (person: FamilyMember, authorId: string | null) => {
     setBusy(person.id);
-    const outcome = await linkAuthor(person.id, authorId);
+    const outcome = await reach(linkAuthor(person.id, authorId));
     setBusy(null);
     say(outcome.message);
     if (!outcome.ok) return;

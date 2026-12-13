@@ -8,6 +8,7 @@ import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { useToast } from "@/components/ui/Toaster";
 import type { MyAccount } from "@/types/member";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "../schemas";
+import { reach } from "@/lib/reach";
 
 /**
  * The member's own portrait: their photograph, or their initials, with a
@@ -43,7 +44,7 @@ export function ProfilePhoto({
     const form = new FormData();
     form.append("photo", file);
     setBusy("upload");
-    const outcome = await setProfilePhoto(form);
+    const outcome = await reach(setProfilePhoto(form));
     setBusy(null);
     toast({ message: outcome.message });
     if (outcome.ok) onChanged(outcome.account);
@@ -51,7 +52,7 @@ export function ProfilePhoto({
 
   const remove = async () => {
     setBusy("remove");
-    const outcome = await removeProfilePhoto();
+    const outcome = await reach(removeProfilePhoto());
     setBusy(null);
     toast({ message: outcome.message });
     if (outcome.ok) onChanged(outcome.account);

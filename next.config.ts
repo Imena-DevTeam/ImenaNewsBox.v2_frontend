@@ -37,6 +37,10 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  /* No `X-Powered-By: Next.js` on every answer: it tells nobody anything
+     they need. */
+  poweredByHeader: false,
+
   /* This folder, said outright. Next otherwise takes the nearest lockfile
      above it for the workspace root, and a pnpm-lock.yaml in the home folder
      made it watch the whole of it: compiles slow enough for the Playwright
