@@ -65,6 +65,9 @@ export type AlbumCreate = Schemas["AlbumCreate"];
 export type AlbumUpdate = Schemas["AlbumUpdate"];
 export type AlbumPhotoRead = Schemas["AlbumPhotoRead"];
 
+export type NotificationsRead = Schemas["NotificationsRead"];
+export type NotificationRead = Schemas["Notification"];
+
 export type ResourceRead = Schemas["ResourceRead"];
 export type ResourceUpdate = Schemas["ResourceUpdate"];
 export type ResourceCategory = Schemas["ResourceCategory"];

@@ -1,22 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
 import { OPEN_UPDATES_EVENT } from "@/components/layout/NotificationBell";
-import { useStoredValue } from "@/hooks/useStoredValue";
-import {
-  NOTIFICATIONS,
-  NOTIFICATIONS_READ_KEY,
-  parseRead,
-} from "@/lib/notifications";
+import { useUpdates } from "./Updates";
 
-/**
- * Opens the updates drawer, and says how many of them this member has not
- * seen, from the same read record the bell keeps.
- */
+/** Opens the updates drawer, and says how many are new, as the bell does. */
 export function FooterUpdates({ className }: { className?: string }) {
-  const [raw] = useStoredValue(NOTIFICATIONS_READ_KEY, "[]");
-  const read = useMemo(() => parseRead(raw), [raw]);
-  const unread = NOTIFICATIONS.filter((item) => !read.has(item.id)).length;
+  const { unread } = useUpdates();
 
   return (
     <button

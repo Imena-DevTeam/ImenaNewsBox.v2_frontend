@@ -85,6 +85,11 @@ export const ENDPOINTS = {
       `/albums/${id(albumId)}/photos/${id(photoId)}`,
   },
 
+  notifications: {
+    list: "/notifications",
+    seen: "/notifications/seen",
+  },
+
   comments: {
     list: "/comments",
     one: (commentId: string) => `/comments/${id(commentId)}`,
