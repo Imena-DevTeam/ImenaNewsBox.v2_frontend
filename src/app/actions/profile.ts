@@ -92,7 +92,7 @@ export async function updateProfile(
   }
 }
 
-/** A new profile photo. JPEG, PNG, WebP or HEIC, at most 5 MB. */
+/** A new profile photo. JPEG, PNG, WebP or HEIC, at most 4 MB. */
 export async function setProfilePhoto(form: FormData): Promise<AccountOutcome> {
   const photo = form.get("photo");
   if (!(photo instanceof Blob) || photo.size === 0) {
@@ -102,7 +102,7 @@ export async function setProfilePhoto(form: FormData): Promise<AccountOutcome> {
     return { ok: false, message: "Use a JPEG, PNG, WebP or HEIC photograph." };
   }
   if (photo.size > PHOTO_MAX_BYTES) {
-    return { ok: false, message: "That photograph is over 5 MB." };
+    return { ok: false, message: "That photograph is over 4 MB." };
   }
 
   const mode = authMode();

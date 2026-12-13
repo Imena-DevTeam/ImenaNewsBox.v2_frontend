@@ -41,14 +41,16 @@ export const POST_LIMITS = {
 /** Post covers: what `POST /posts/images` takes. No HEIC: most browsers
     cannot show it, and Sanity keeps the file as it is. */
 export const COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const COVER_MAX_BYTES = 5 * 1024 * 1024;
+/* 4 MB, not the backend's 5: the photograph goes through a server
+   action, and on Vercel a request carries at most 4.5 MB. */
+export const COVER_MAX_BYTES = 4 * 1024 * 1024;
 
 /** Why a cover photograph cannot be used, or null when it can. */
 export function coverProblem(file: Blob): string | null {
   if (!COVER_TYPES.includes(file.type)) {
     return "Use a JPEG, PNG or WebP photograph.";
   }
-  if (file.size > COVER_MAX_BYTES) return "That photograph is over 5 MB.";
+  if (file.size > COVER_MAX_BYTES) return "That photograph is over 4 MB.";
   return null;
 }
 

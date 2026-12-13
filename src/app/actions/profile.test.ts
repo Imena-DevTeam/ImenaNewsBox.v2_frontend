@@ -135,9 +135,9 @@ describe("your own account, against the backend", () => {
   });
 
   it("refuses a photograph that is too large or not an image, without sending it", async () => {
-    expect(await setProfilePhoto(photo(5 * 1024 * 1024 + 1))).toMatchObject({
+    expect(await setProfilePhoto(photo(4 * 1024 * 1024 + 1))).toMatchObject({
       ok: false,
-      message: expect.stringMatching(/over 5 MB/),
+      message: expect.stringMatching(/over 4 MB/),
     });
     expect(await setProfilePhoto(photo(10, "application/pdf"))).toMatchObject({
       ok: false,

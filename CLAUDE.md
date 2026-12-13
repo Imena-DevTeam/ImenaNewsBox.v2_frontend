@@ -2218,20 +2218,20 @@ it already asks for, and `_lib/my-account.ts` reads it, so the page costs no
 second call. In fixture mode it is the sample register's row for the
 session's role.
 
-| What                | Now                                                                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| the member edits    | name, date of birth, bio (`PATCH /users/me`, only what changed; an empty date or bio clears it), and their photograph         |
-| shown, not edited   | family name ("what you log in with"), email, promotion, branch and its motto: an administrator's to change                    |
-| the photograph      | `PUT`/`DELETE /users/{id}/photo` through a server action; JPEG, PNG, WebP or HEIC up to 5 MB, checked before it is sent       |
-| a changed email     | while `email_verified_at` is empty, a band asks for the code sent to the new address, with **Send a new code** (one a minute) |
-| devices             | `GET /auth/sessions`: this device marked, any other signed out with `DELETE /auth/sessions/{id}`                              |
-| the dashboard nudge | reads the account's birthday; only "hide this" stays on the device                                                            |
-| gone                | the birthday kept in `localStorage` (`completion.ts`), `signed-in-record.ts`, "Verified member" and the invented promotion    |
+| What                | Now                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| the member edits    | name, date of birth, bio (`PATCH /users/me`, only what changed; an empty date or bio clears it), and their photograph                      |
+| shown, not edited   | family name ("what you log in with"), email, promotion, branch and its motto: an administrator's to change                                 |
+| the photograph      | `PUT`/`DELETE /users/{id}/photo` through a server action; JPEG, PNG, WebP or HEIC up to 4 MB (5 before step 10), checked before it is sent |
+| a changed email     | while `email_verified_at` is empty, a band asks for the code sent to the new address, with **Send a new code** (one a minute)              |
+| devices             | `GET /auth/sessions`: this device marked, any other signed out with `DELETE /auth/sessions/{id}`                                           |
+| the dashboard nudge | reads the account's birthday; only "hide this" stays on the device                                                                         |
+| gone                | the birthday kept in `localStorage` (`completion.ts`), `signed-in-record.ts`, "Verified member" and the invented promotion                 |
 
 **The body limit.** A server action takes 1 MB by default, so
-`experimental.serverActions.bodySizeLimit` is `6mb` in `next.config.ts` for
-the 5 MB photo. On Vercel a function still takes at most 4.5 MB per request
-(see Risks): settle hosting before relying on photos near the limit.
+`experimental.serverActions.bodySizeLimit` was `6mb` in `next.config.ts` for
+the 5 MB photo. Since hosting settled on Vercel (step 10), photos are
+capped at 4 MB here and the limit is `4.5mb` (see Risks).
 
 **Saving the name refreshes every page** (`revalidatePath("/", "layout")`),
 because the frame greets the member by it.
@@ -2352,7 +2352,7 @@ In fixture mode publishing stores nothing and the draft stays.
 **Enter never publishes.** Every action is its own button, because a
 publish reaches the whole family.
 
-**Covers** are JPEG, PNG or WebP up to 5 MB (no HEIC, unlike profile
+**Covers** are JPEG, PNG or WebP up to 4 MB since step 10 (no HEIC, unlike profile
 photos: Sanity keeps the file as it is), checked when chosen and again in
 the action. A taken slug (`slug_taken`) lands on the title, an unknown
 image on the cover.
@@ -2467,9 +2467,12 @@ Albums and the gallery (and the studio's album tools), likes and comments
 
 ### Risks
 
-- **Uploads and Vercel.** Functions take at most 4.5 MB per request;
-  resources allow 10 MB and photos 5 MB. Settle hosting before step 10.
-  Server actions also need `serverActions.bodySizeLimit` raised.
+- **Uploads and Vercel.** Settled 12 Dec 2026: the frontend is on Vercel,
+  where a function takes at most 4.5 MB per request. So every upload from
+  this site is refused above **4 MB** before it is sent: documents, post
+  covers and profile photos alike, though the backend takes 10, 5 and 5.
+  `serverActions.bodySizeLimit` is `4.5mb`. Responses are not capped:
+  Vercel exempts a streamed one, which is how a PDF is read.
 - **Neon cold starts.** The first query after idle is slow; keep the timeout
   and the error state.
 - **`API_URL` and the build.** The member pages are `force-dynamic`

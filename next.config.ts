@@ -54,9 +54,10 @@ const nextConfig: NextConfig = {
        short, and every server action revalidates what it changed. */
     staleTimes: { static: 600, dynamic: 30 },
 
-    /* A profile photo is up to 5 MB and goes through a server action, whose
-       body is 1 MB by default. The backend refuses anything larger itself. */
-    serverActions: { bodySizeLimit: "6mb" },
+    /* Photographs and documents go through server actions, whose body is
+       1 MB by default. Each is refused above 4 MB before it is sent, and on
+       Vercel a request carries at most 4.5 MB whatever this says. */
+    serverActions: { bodySizeLimit: "4.5mb" },
   },
 
   images: {

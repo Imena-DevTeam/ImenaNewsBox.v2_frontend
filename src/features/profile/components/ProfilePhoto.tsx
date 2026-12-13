@@ -36,7 +36,7 @@ export function ProfilePhoto({
       return;
     }
     if (file.size > PHOTO_MAX_BYTES) {
-      toast({ message: "That photograph is over 5 MB. Choose a smaller one." });
+      toast({ message: "That photograph is over 4 MB. Choose a smaller one." });
       return;
     }
 
