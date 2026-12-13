@@ -1,13 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import type { ResourceItem } from "../types";
+import type { FamilyDocument } from "../types";
+import { fileHref } from "../wire";
 
 interface ResourceCardProps {
-  resource: ResourceItem;
-  onView: (resource: ResourceItem) => void;
-  onOpen: (resource: ResourceItem) => void;
-  onDownload: (resource: ResourceItem) => void;
+  resource: FamilyDocument;
+  onView: (resource: FamilyDocument) => void;
 }
 
 /**
@@ -15,13 +14,11 @@ interface ResourceCardProps {
  * line about it, then the viewer, and below it the two ways to take it away.
  * No category tag, size or read count — the card is the document, not its
  * metadata.
+ *
+ * Open and Download are links to this site's copy of the file, so the
+ * browser does what it does with any link: a new tab, or a save.
  */
-export function ResourceCard({
-  resource,
-  onView,
-  onOpen,
-  onDownload,
-}: ResourceCardProps) {
+export function ResourceCard({ resource, onView }: ResourceCardProps) {
   return (
     <article className="border-member-border bg-surface shadow-subtle flex h-full flex-col rounded-3xl border p-6 sm:p-8">
       {/* Crest emblem, centred */}
@@ -42,10 +39,12 @@ export function ResourceCard({
         {resource.title}
       </h3>
 
-      {/* One line about it */}
-      <p className="text-member-rail-ink mt-2 text-sm leading-relaxed">
-        {resource.description}
-      </p>
+      {/* One line about it, when it has one */}
+      {resource.description ? (
+        <p className="text-member-rail-ink mt-2 text-sm leading-relaxed">
+          {resource.description}
+        </p>
+      ) : null}
 
       {/* The viewer, then the two ways out */}
       <div className="mt-6 space-y-3 md:mt-8">
@@ -58,20 +57,21 @@ export function ResourceCard({
         </button>
 
         <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => onOpen(resource)}
+          <a
+            href={fileHref(resource.id)}
+            target="_blank"
+            rel="noopener noreferrer"
             className="border-member-border bg-surface text-heading hover:border-brand/50 hover:text-brand focus-visible:outline-brand flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition-colors"
           >
             Open
-          </button>
-          <button
-            type="button"
-            onClick={() => onDownload(resource)}
+          </a>
+          <a
+            href={fileHref(resource.id, true)}
+            download={resource.fileName}
             className="border-member-border bg-surface text-heading hover:border-brand/50 hover:text-brand focus-visible:outline-brand flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition-colors"
           >
             Download
-          </button>
+          </a>
         </div>
       </div>
     </article>

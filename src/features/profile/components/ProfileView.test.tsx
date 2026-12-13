@@ -217,16 +217,16 @@ describe("ProfileView", () => {
     ).toBeInTheDocument();
   });
 
-  it("refuses a photograph over 5 MB before sending it", async () => {
+  it("refuses a photograph over 4 MB before sending it", async () => {
     show();
     const input =
       document.querySelector<HTMLInputElement>('input[type="file"]')!;
-    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.jpg", {
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "big.jpg", {
       type: "image/jpeg",
     });
     fireEvent.change(input, { target: { files: [big] } });
 
-    await waitFor(() => expect(toast()).toMatch(/over 5 MB/));
+    await waitFor(() => expect(toast()).toMatch(/over 4 MB/));
     expect(actions.setProfilePhoto).not.toHaveBeenCalled();
   });
 });

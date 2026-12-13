@@ -53,7 +53,9 @@ export const PHOTO_TYPES = [
   "image/heic",
   "image/heif",
 ];
-export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+/* 4 MB, not the backend's 5: the photograph goes through a server
+   action, and on Vercel a request carries at most 4.5 MB. */
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 
 export const codeSchema = z
   .string()

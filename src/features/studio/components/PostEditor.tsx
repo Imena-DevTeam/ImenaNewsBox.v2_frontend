@@ -589,7 +589,7 @@ export function PostEditor({
             max={1}
             coverChoice={false}
             accept={COVER_TYPES.join(",")}
-            formats="JPEG, PNG or WebP, up to 5 MB"
+            formats="JPEG, PNG or WebP, up to 4 MB"
             prompt={
               hasCover ? "Replace the cover" : "Choose a cover, or drop it here"
             }

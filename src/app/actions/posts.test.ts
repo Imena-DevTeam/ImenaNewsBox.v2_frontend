@@ -157,10 +157,10 @@ describe("writing the blog, against the backend", () => {
       fields: { cover: expect.stringMatching(/JPEG/) },
     });
     expect(
-      await publishPost(form({ ...story, cover: cover(5 * 1024 * 1024 + 1) })),
+      await publishPost(form({ ...story, cover: cover(4 * 1024 * 1024 + 1) })),
     ).toMatchObject({
       ok: false,
-      fields: { cover: expect.stringMatching(/5 MB/) },
+      fields: { cover: expect.stringMatching(/4 MB/) },
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });

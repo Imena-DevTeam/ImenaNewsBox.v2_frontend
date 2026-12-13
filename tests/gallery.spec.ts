@@ -56,7 +56,7 @@ test("the document viewer shows the file itself", async ({ page }) => {
   await page.getByText("View PDF").first().click();
 
   const frame = page.locator("dialog[open] iframe");
-  await expect(frame).toHaveAttribute("src", /\.pdf$/);
+  await expect(frame).toHaveAttribute("src", /\/resources\/[^/]+\/file$/);
   const response = await page.request.get(
     (await frame.getAttribute("src")) ?? "",
   );

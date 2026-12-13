@@ -57,6 +57,14 @@ export const DEFAULT_TIMEOUT_MS = 10_000;
 export const EMAIL_TIMEOUT_MS = 40_000;
 
 /**
+ * How long a family document may take to arrive, or to be sent. The limit
+ * covers the whole body, not only the first byte, and the backend fetches
+ * the file from Cloudinary before it sends any of it: a 10 MB PDF over a
+ * slow link does not fit in the usual 10 seconds.
+ */
+export const FILE_TIMEOUT_MS = 120_000;
+
+/**
  * Where the backend is, with its `/api/v1` prefix and no trailing slash, so
  * every path can be written with a leading one.
  */

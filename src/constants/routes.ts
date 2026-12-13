@@ -53,4 +53,6 @@ export const ROUTES = {
   STUDIO_POST_NEW: "/studio/posts/new",
   STUDIO_ALBUMS: "/studio/albums",
   STUDIO_ALBUM_NEW: "/studio/albums/new",
+  STUDIO_RESOURCES: "/studio/resources",
+  STUDIO_RESOURCE_NEW: "/studio/resources/new",
 } as const;
