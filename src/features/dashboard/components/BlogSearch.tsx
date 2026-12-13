@@ -3,7 +3,6 @@
 import { Search, X } from "lucide-react";
 import { useSearchQuery } from "@/hooks/useSearchQuery";
 
-// TODO: when the blogs API exists, hand this over to TanStack Query.
 /**
  * The grey pill in the dashboard's top bar. It filters the
  * articles below in real time — there is no submit button to make the

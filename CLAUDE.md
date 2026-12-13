@@ -1923,7 +1923,7 @@ Each one is a PR on its own and leaves the gate green.
 | 8   | blog reading: a Portable Text renderer for the backend's block set, Sanity images. **Done**, see below                                                                                         |
 | 9   | studio posts: image upload, then create, patch or delete by Sanity id; drafts stay on the device. **Done**, see below                                                                          |
 | 10  | resources: list, a route handler streaming the PDF, an upload screen for social media managers and admins. **Done**, see below                                                                 |
-| 11  | fixtures retired where the API answers; Playwright against a seeded backend; hosting variables                                                                                                 |
+| 11  | fixtures retired where the API answers; Playwright against a seeded backend; hosting variables. **Done**, see below                                                                            |
 | 12  | Google sign-in, once everything else works end to end (the user's call, 18 Nov 2026). See below                                                                                                |
 
 ### B2: the reset-request queue, as built
@@ -2442,6 +2442,63 @@ spotlight, so that is all it does.
 259 kB, `/studio/resources/new` 257 kB. `tests/resources.spec.ts` is new,
 and signs in, so CI is its judge (see step 9).
 
+### Step 11, applied 13 Dec 2026: the backend end to end, and hosting
+
+**Fixtures, where the API answers.** Every reading screen had already moved
+to the backend step by step; fixture mode (no `API_URL`) keeps the samples
+on purpose. What was left showing a sample beside real data:
+
+- **Recent activity** on `/admin` was eight invented register changes ("Aganze
+  changed the email address of …"), shown to a real administrator as fact.
+  The backend keeps no trail, so the band is fixture mode's only, marked
+  "Samples".
+- Two TODOs promising a blog API that exists (`BlogSearch`, the sample
+  bodies) now say what they are.
+
+What stays on fixtures, because no endpoint answers, is the list below
+("Stays on fixtures"), plus the notifications drawer and the footer's "more
+than 140 of us", which is the family's own figure.
+
+**Playwright against the real backend.** `tests/backend/` runs with
+`playwright.backend.config.ts` (`pnpm test:e2e:backend`) against a
+production build on port 3200, and is ignored by the fixture suite. CI's
+**`e2e-backend`** job checks out `ImenaNewsBox.v2_backend` (public),
+starts Postgres and **Mailpit**, migrates, seeds the first administrator,
+and runs the backend. The tests read their own login codes and the
+invitation link out of Mailpit's API (`tests/backend/mail.ts`), so the
+whole way in is walked with nothing standing in:
+
+1. the administrator signs in with a password and an emailed code, and
+   `/admin` shows no sample activity;
+2. they invite a member; the member opens the emailed link, goes to the
+   login with their family name filled in, signs in with their own code,
+   sees their profile, and an empty archive said as such.
+
+Sanity and Cloudinary are not configured there, so the blog and uploads
+are not walked. **The job is not a required check yet**: it has not run
+(Docker was not running on this machine), so it should pass in CI once
+before the ruleset asks for it.
+
+**Hosting on Vercel** (the user's choice, 12 Dec 2026):
+
+| Where   | Variable          | Value                                                       |
+| ------- | ----------------- | ----------------------------------------------------------- |
+| Vercel  | `API_URL`         | the backend's public address, with `/api/v1`                |
+| Vercel  | `FRONTEND_ORIGIN` | this site's address, such as `https://newsbox.example.org`  |
+| Vercel  | `AUTH_SECRET`     | `npx auth secret`; changing it signs every device out       |
+| Vercel  | `API_TIMEOUT_MS`  | optional; 10000 by default                                  |
+| backend | `CORS_ORIGINS`    | must include `FRONTEND_ORIGIN`, or refresh and logout fail  |
+| backend | `FRONTEND_URL`    | the same address: the emailed links point there, over https |
+
+- Uploads are refused above 4 MB here (step 10); reading a PDF streams, so
+  it is not capped.
+- **One refresh per instance.** `lib/refresh.ts` shares a refresh between
+  requests in one process's memory, and Vercel runs several. Two instances
+  refreshing at once is the 409 the backend allows for 30 seconds, and the
+  middleware carries on with the token it has.
+- The member pages are `force-dynamic`, so a preview build with no
+  `API_URL` is `off` mode: nobody can sign in, which is the right way round.
+
 ### Step 12, later: Google sign-in
 
 Deferred by the user until everything else works end to end. What it takes:
@@ -2457,8 +2514,8 @@ Deferred by the user until everything else works end to end. What it takes:
   to a server action, which calls `POST /auth/google` (with the password,
   for an administrator) and keeps the tokens as `verifyLoginCode` does.
   `GoogleButton` is disabled until then.
-- **Leftovers to remove**: `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` in
-  `.env.example`, and the unused `next-auth` dependency.
+- **Leftovers**: none now. `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and
+  `next-auth` went in §24.
 
 ### Stays on fixtures
 

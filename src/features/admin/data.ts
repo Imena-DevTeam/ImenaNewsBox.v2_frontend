@@ -65,10 +65,10 @@ export interface ActivityEntry {
   href?: string;
 }
 
-/* TODO: a real trail, written when the register changes. Until then these
-   are samples, so the band's shape and empty state can be built and
-   reviewed. They are register changes now rather than posts and albums,
-   because that is what an administrator does here. */
+/* Samples, shown in fixture mode only: the backend keeps no trail of
+   changes, so a real register has none to show. They are register changes
+   rather than posts and albums, because that is what an administrator does
+   here. A trail would need an endpoint first. */
 export const ACTIVITY: ActivityEntry[] = [
   {
     id: "a1",

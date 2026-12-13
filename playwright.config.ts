@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
+  /* Those need a real backend: playwright.backend.config.ts. */
+  testIgnore: "backend/**",
   /* A first visit compiles the page in dev; signing in then visits two. */
   timeout: 120_000,
   fullyParallel: true,

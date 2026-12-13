@@ -4,6 +4,7 @@ import { UserPlus } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { CountUp } from "@/components/ui/CountUp";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { authMode } from "@/lib/auth-mode";
 import { requireViewer } from "@/lib/viewer";
 import { ROUTES } from "@/constants/routes";
 import { ActivityList } from "@/features/admin/components/ActivityList";
@@ -106,11 +107,19 @@ export default async function AdminPage() {
                 />
               ),
             },
-            {
-              id: "activity",
-              heading: "Recent activity",
-              body: <ActivityList entries={ACTIVITY} now={now} />,
-            },
+            /* The backend keeps no trail of changes, so a real register
+               has no activity to show. The samples are for fixture mode,
+               and say they are samples. */
+            ...(authMode() === "fixture"
+              ? [
+                  {
+                    id: "activity",
+                    heading: "Recent activity",
+                    note: "Samples",
+                    body: <ActivityList entries={ACTIVITY} now={now} />,
+                  },
+                ]
+              : []),
             {
               id: "resets",
               heading: "Password resets",

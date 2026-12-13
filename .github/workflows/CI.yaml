@@ -56,3 +56,100 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
+
+  # The family's way in against the real backend (tests/backend): its main
+  # branch, a fresh database, and Mailpit catching the emails it sends, so a
+  # test reads its own login code and invitation link. Sanity and Cloudinary
+  # are not configured, so the blog and uploads are not exercised here.
+  e2e-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: imena
+          POSTGRES_PASSWORD: imena
+          POSTGRES_DB: imena
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U imena -d imena"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      # The backend's settings.
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+psycopg://imena:imena@localhost:5432/imena
+      DATABASE_URL_DIRECT: postgresql+psycopg://imena:imena@localhost:5432/imena
+      ACCESS_TOKEN_SECRET: ci-e2e-access-token-secret-not-for-production
+      REFRESH_TOKEN_SECRET: ci-e2e-refresh-token-secret-not-for-production
+      CODE_SECRET: ci-e2e-code-secret-not-for-production
+      CORS_ORIGINS: http://localhost:3200
+      FRONTEND_URL: http://localhost:3200
+      FIRST_ADMIN_FAMILY_NAME: e2e-admin
+      FIRST_ADMIN_EMAIL: admin@example.com
+      FIRST_ADMIN_PASSWORD: e2e-admin-password
+      FIRST_ADMIN_SUB_FAMILY: WIHOGORA
+      EMAIL_FROM: newsbox@example.com
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      SMTP_SECURITY: none
+      # This site's.
+      API_URL: http://127.0.0.1:8000/api/v1
+      FRONTEND_ORIGIN: http://localhost:3200
+      AUTH_SECRET: ci-e2e-auth-secret-not-for-production-0123456789
+      MAILPIT_URL: http://localhost:8025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Imena-DevTeam/ImenaNewsBox.v2_backend
+          path: backend
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+          # The backend is still running when the job ends, and pruning the
+          # cache under it fails the job after the tests have passed.
+          prune-cache: false
+      - name: Start the backend
+        working-directory: backend
+        run: |
+          uv sync --locked
+          uv run alembic upgrade head
+          uv run python scripts/seed_admin.py
+          # From the virtualenv, not `uv run`, so no uv process outlives
+          # this step holding the cache.
+          nohup .venv/bin/fastapi run src/app/main.py --port 8000 > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for _ in $(seq 60); do
+            curl -sf http://127.0.0.1:8000/health && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/backend.log"
+          exit 1
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:e2e:backend
+      - if: failure()
+        run: cat "$RUNNER_TEMP/backend.log"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-backend
+          path: playwright-report-backend/
