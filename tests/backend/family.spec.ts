@@ -39,6 +39,9 @@ test("the administrator signs in with a password and an emailed code", async ({
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await typeCode(page, env.adminEmail, since);
 
+  /* Everybody lands on the dashboard; the admin door is in the rail. */
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin$/);
   /* The sample activity is fixture mode's; a real register has none. */
   await expect(page.getByText("Recent activity")).toHaveCount(0);
