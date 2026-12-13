@@ -1,10 +1,24 @@
 import { ToastProvider } from "@/components/ui/Toaster";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Article } from "@/types/post";
 import { sampleArticle, samplePosts } from "../data";
 import { paragraph } from "../portable-text";
 import { ArticleDetailView } from "./ArticleDetailView";
+
+const setLike = vi.fn();
+vi.mock("@/app/actions/reactions", () => ({
+  setLike: (...args: unknown[]) => setLike(...args),
+  addComment: vi.fn(),
+  editComment: vi.fn(),
+  deleteComment: vi.fn(),
+}));
 
 /* jsdom hands back a plain string for an imported image, which next/image
    rejects; a bare <img> is all these tests need. */
@@ -23,9 +37,10 @@ beforeAll(() => {
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
+  setLike.mockReset();
 });
 
-/** A post as the backend sends it, once read: no counts, no samples. */
+/** A post as the backend sends it, once read. */
 const real: Article = {
   id: "post-1",
   slug: "visit-to-ikuzwe",
@@ -36,14 +51,22 @@ const real: Article = {
   cover: null,
   author: { name: "Uwase Ngabe", photo: null },
   readMinutes: 1,
-  likes: null,
-  comments: null,
+  likes: 0,
+  comments: 0,
+  likedByMe: false,
   body: [paragraph("The road was longer than anyone said.", "b1")],
   sample: false,
 };
 
 function show(article: Article) {
-  render(<ArticleDetailView article={article} />, { wrapper: ToastProvider });
+  render(
+    <ArticleDetailView
+      article={article}
+      comments={[]}
+      reader={{ id: "me", moderates: false }}
+    />,
+    { wrapper: ToastProvider },
+  );
 }
 
 describe("the sample posts", () => {
@@ -93,30 +116,53 @@ describe("ArticleDetailView", () => {
     expect(screen.getByText("March 14, 2026 • 1 min read")).toBeInTheDocument();
   });
 
-  it("invents no likes and no comments for a real post", () => {
-    show(real);
-    const like = screen.getByRole("button", { name: "Like this story" });
-    expect(like).toHaveTextContent("Like");
+  it("likes a real post through the server and shows its answer", async () => {
+    setLike.mockResolvedValue({ ok: true, likes: 3, likedByMe: true });
+    show({ ...real, likes: 2 });
+    const like = screen.getByRole("button", { name: /Like this story/ });
+    expect(like).toHaveTextContent("2");
+
     fireEvent.click(like);
+
+    await waitFor(() => expect(like).toHaveTextContent("3"));
     expect(like).toHaveAttribute("aria-pressed", "true");
-    expect(like).toHaveTextContent("Liked");
+    expect(setLike).toHaveBeenCalledWith("post-1", "visit-to-ikuzwe", true);
     expect(
       screen.getByRole("heading", { name: "Comments (0)" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/kept on this device/)).toBeInTheDocument();
     expect(screen.queryByText(/Sample story/)).toBeNull();
   });
 
-  it("says a sample story is one, and keeps its count honest", () => {
+  it("takes the like back when the server refuses, and says why", async () => {
+    setLike.mockResolvedValue({
+      ok: false,
+      message: "This story is no longer on the blog.",
+    });
+    show({ ...real, likes: 2 });
+    const like = screen.getByRole("button", { name: /Like this story/ });
+
+    fireEvent.click(like);
+
+    expect(
+      await screen.findByText("This story is no longer on the blog."),
+    ).toBeInTheDocument();
+    expect(like).toHaveTextContent("2");
+    expect(like).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("says a sample story is one, and counts a like on the page", async () => {
+    setLike.mockResolvedValue({ ok: true, likes: null, likedByMe: true });
     const article = sampleArticle(SLUG)!;
     show(article);
     expect(screen.getByText(/Sample story/)).toBeInTheDocument();
     const like = screen.getByRole("button", { name: /Like this story/ });
     expect(like).toHaveTextContent(String(article.likes));
+
     fireEvent.click(like);
-    expect(like).toHaveTextContent(String(article.likes! + 1));
-    fireEvent.click(like);
-    expect(like).toHaveTextContent(String(article.likes));
+
+    await waitFor(() =>
+      expect(like).toHaveTextContent(String(article.likes + 1)),
+    );
   });
 
   it("saves the story", () => {

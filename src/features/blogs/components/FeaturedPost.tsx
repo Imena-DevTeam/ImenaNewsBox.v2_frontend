@@ -1,7 +1,6 @@
 import { Heart, MessageCircle } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { ROUTES } from "@/constants/routes";
-import { cn } from "@/lib/cn";
 import type { BlogPost } from "@/types/post";
 
 /**
@@ -16,8 +15,6 @@ export function FeaturedPost({
   post: BlogPost;
   className?: string;
 }) {
-  const counted = post.likes !== null && post.comments !== null;
-
   return (
     <article aria-label={post.title} className={className}>
       {post.category || post.readMinutes ? (
@@ -42,26 +39,19 @@ export function FeaturedPost({
 
       {/* The action closes the card with the counts, rather than floating
           beside the title over an empty column. */}
-      <div
-        className={cn(
-          "mt-6 flex flex-wrap items-center gap-4 pt-5",
-          counted ? "justify-between" : "justify-end",
-        )}
-      >
-        {counted ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-pill bg-member-tint text-body-sm flex items-center gap-2 px-4 py-2 font-semibold">
-              <Heart aria-hidden className="text-member-heart size-4" />
-              {post.likes}
-              <span className="sr-only">family reactions</span>
-            </span>
-            <span className="rounded-pill bg-member-tint text-body-sm flex items-center gap-2 px-4 py-2 font-semibold">
-              <MessageCircle aria-hidden className="text-brand size-4" />
-              {post.comments}
-              <span className="sr-only">family comments</span>
-            </span>
-          </div>
-        ) : null}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 pt-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="rounded-pill bg-member-tint text-body-sm flex items-center gap-2 px-4 py-2 font-semibold">
+            <Heart aria-hidden className="text-member-heart size-4" />
+            {post.likes}
+            <span className="sr-only"> likes</span>
+          </span>
+          <span className="rounded-pill bg-member-tint text-body-sm flex items-center gap-2 px-4 py-2 font-semibold">
+            <MessageCircle aria-hidden className="text-brand size-4" />
+            {post.comments}
+            <span className="sr-only"> comments</span>
+          </span>
+        </div>
         <ButtonLink
           href={`${ROUTES.BLOGS}/${post.slug}`}
           variant="brand"

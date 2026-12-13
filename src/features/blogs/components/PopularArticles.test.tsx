@@ -24,8 +24,9 @@ const post = (slug: string, title: string, category: string): BlogPost => ({
   cover: null,
   author: null,
   readMinutes: null,
-  likes: null,
-  comments: null,
+  likes: 0,
+  comments: 0,
+  likedByMe: false,
 });
 
 const POSTS = [

@@ -13,6 +13,9 @@ const summary: PostSummary = {
   published_at: "2026-03-14T09:30:00Z",
   image: { url: URL_, width: 1000, height: 500, hotspot: null, crop: null },
   author: { id: "author-1", name: "Uwase Ngabe", image_url: null },
+  like_count: 4,
+  comment_count: 2,
+  liked_by_me: true,
 };
 
 describe("postFromSummary", () => {
@@ -26,13 +29,22 @@ describe("postFromSummary", () => {
       cover: { src: URL_, alt: "", width: 1000, height: 500 },
       author: { name: "Uwase Ngabe", photo: null },
       readMinutes: null,
-      likes: null,
-      comments: null,
+      likes: 4,
+      comments: 2,
+      likedByMe: true,
     });
   });
 
   it("gives a Studio post with nothing filled in what it can", () => {
-    expect(postFromSummary({ id: "x", slug: "x" })).toMatchObject({
+    expect(
+      postFromSummary({
+        id: "x",
+        slug: "x",
+        like_count: 0,
+        comment_count: 0,
+        liked_by_me: false,
+      }),
+    ).toMatchObject({
       title: "Untitled story",
       summary: "",
       category: null,
