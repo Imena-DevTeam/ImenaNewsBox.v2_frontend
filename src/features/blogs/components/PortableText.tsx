@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { TextBlock, TextMark, TextSpan } from "@/types/post";
 import {
   groupLists,
@@ -27,8 +27,19 @@ const WRAPPERS: Record<TextMark, (children: ReactNode) => ReactNode> = {
   "strike-through": (children) => <s>{children}</s>,
 };
 
+/** A line break the writer made inside a paragraph stays one. */
+function lines(text: string): ReactNode {
+  if (!text.includes("\n")) return text;
+  return text.split("\n").map((line, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <br /> : null}
+      {line}
+    </Fragment>
+  ));
+}
+
 function Span({ span }: { span: TextSpan }) {
-  let content: ReactNode = span.text;
+  let content: ReactNode = lines(span.text);
   for (const mark of span.marks) content = WRAPPERS[mark](content);
   if (!span.href) return content;
   const external = !span.href.startsWith("mailto:");

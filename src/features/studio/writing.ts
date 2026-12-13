@@ -1,9 +1,10 @@
-/** Words a minute, the figure the archive's "6 min read" is built on. */
-const PACE = 200;
+import { readingMinutes } from "@/features/blogs/portable-text";
+import type { TextBlock } from "@/types/post";
 
 export interface Reading {
   words: number;
   minutes: number;
+  /** Paragraphs, headings, quotes and list items: the blocks on the page. */
   paragraphs: number;
 }
 
@@ -11,22 +12,17 @@ export interface Reading {
  * What the writer has so far: words, paragraphs, and the reading time the
  * post will carry once it is published.
  *
- * The archive already shows "6 min read" against every entry, so showing it
- * while the post is being written closes the loop — the figure is not a new
- * invention, it is the one the reader will see.
- *
- * Paragraphs are split on blank lines, the same rule the blog renderer uses,
- * so the count here matches what will actually be rendered.
+ * Counted from the blocks the editor's words become, not from the words as
+ * typed, so the marks (`**`, `- `) are not words, and the reading time is
+ * the one the story's page will print.
  */
-export function reading(body: string): Reading {
-  const text = body.trim();
-  if (!text) return { words: 0, minutes: 0, paragraphs: 0 };
-
-  const words = text.split(/\s+/).length;
-
-  return {
-    words,
-    minutes: Math.max(1, Math.round(words / PACE)),
-    paragraphs: text.split(/\n\s*\n/).filter((block) => block.trim()).length,
-  };
+export function reading(blocks: TextBlock[]): Reading {
+  const words = blocks
+    .flatMap((block) => block.spans)
+    .map((span) => span.text)
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  if (words === 0) return { words: 0, minutes: 0, paragraphs: 0 };
+  return { words, minutes: readingMinutes(blocks), paragraphs: blocks.length };
 }

@@ -5,23 +5,19 @@ import { ButtonLink } from "@/components/ui/Button";
 import { ROUTES } from "@/constants/routes";
 import { StudioTabs } from "@/features/studio/components/StudioTabs";
 import { PostsArchive } from "@/features/studio/components/PostsArchive";
-import { BLOG_PAGE_POSTS } from "@/features/blogs/data";
+import { loadPosts } from "@/app/(member)/_lib/posts";
 
 export const metadata: Metadata = {
   title: "Manage Posts",
-  description: "Every post in the family archive.",
+  description: "Every post on the family blog, and the drafts on this device.",
 };
 
-export default function AdminPostsPage() {
-  /* What the keeper of the archive needs from a subtitle is not how many
-     there are, but how many are still waiting on them. */
-  const drafts = BLOG_PAGE_POSTS.filter(
-    (post) => post.status === "draft",
-  ).length;
+export default async function StudioPostsPage() {
+  const posts = await loadPosts();
   const subtitle =
-    drafts > 0
-      ? `${BLOG_PAGE_POSTS.length} posts, ${drafts} unfinished`
-      : `${BLOG_PAGE_POSTS.length} posts, all published`;
+    posts === null
+      ? "The family blog could not be reached"
+      : `${posts.length} post${posts.length === 1 ? "" : "s"} on the family blog`;
 
   return (
     <div className="section-enter min-w-0 pb-12">
@@ -43,7 +39,7 @@ export default function AdminPostsPage() {
       </div>
 
       <div className="mt-6">
-        <PostsArchive posts={BLOG_PAGE_POSTS} />
+        <PostsArchive posts={posts} />
       </div>
     </div>
   );

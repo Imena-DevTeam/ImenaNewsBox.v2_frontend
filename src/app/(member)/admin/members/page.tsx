@@ -56,6 +56,7 @@ export default async function AdminMembersPage({
           <MembersTable
             people={register.people}
             choices={register.choices}
+            authors={register.authors}
             selfId={register.selfId}
             initialSearch={asked?.fullName}
             initialBranch={chosen}

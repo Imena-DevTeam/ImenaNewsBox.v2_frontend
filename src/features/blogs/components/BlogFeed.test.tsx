@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BlogPost } from "@/types/post";
-import { BlogFeed, categoriesOf } from "./BlogFeed";
+import { categoriesOf } from "../data";
+import { BlogFeed } from "./BlogFeed";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 

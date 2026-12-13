@@ -14,4 +14,11 @@ describe("entryDay", () => {
   it("reads a December date as December", () => {
     expect(entryDay("2024-12-10")).toEqual({ day: "10", month: "Dec" });
   });
+
+  it("reads the backend's date and time by its day in UTC", () => {
+    expect(entryDay("2026-11-09T23:30:00Z")).toEqual({
+      day: "9",
+      month: "Nov",
+    });
+  });
 });

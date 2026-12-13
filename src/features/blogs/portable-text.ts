@@ -116,6 +116,68 @@ export function readBody(raw: unknown): TextBlock[] {
     .filter((block): block is TextBlock => block !== null);
 }
 
+/**
+ * What `readBody` leaves out of a body or reads as something plainer, in
+ * words a writer understands. Empty when the blocks it reads are the whole
+ * post, so writing them back would lose nothing.
+ *
+ * The studio's editor writes back what was read. A post written in Sanity
+ * Studio can hold more than that (a picture, a style of its own, a link to
+ * a page on this site), and correcting one word must not take those out.
+ */
+export function bodyLosses(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const lost = new Set<string>();
+  for (const block of raw) {
+    if (!isRecord(block) || block._type !== "block") {
+      lost.add(
+        isRecord(block) && block._type === "image"
+          ? "a picture"
+          : "an item that is not text",
+      );
+      continue;
+    }
+    if (block.style !== undefined && !STYLES.has(block.style as TextStyle)) {
+      lost.add("a paragraph style");
+    }
+    if (
+      block.listItem !== undefined &&
+      block.listItem !== "bullet" &&
+      block.listItem !== "number"
+    ) {
+      lost.add("a kind of list");
+    }
+    if (typeof block.level === "number" && block.level > MAX_LEVEL) {
+      lost.add("a deeply nested list");
+    }
+    const defs = new Map<string, Raw>();
+    for (const def of Array.isArray(block.markDefs) ? block.markDefs : []) {
+      if (isRecord(def) && typeof def._key === "string") {
+        defs.set(def._key, def);
+      }
+    }
+    for (const child of Array.isArray(block.children) ? block.children : []) {
+      if (!isRecord(child) || child._type !== "span") {
+        lost.add("an item inside a paragraph");
+        continue;
+      }
+      const marks = Array.isArray(child.marks) ? child.marks : [];
+      let links = 0;
+      for (const mark of marks) {
+        if (typeof mark !== "string" || MARKS.has(mark as TextMark)) continue;
+        const def = defs.get(mark);
+        if (!def) lost.add("a text style");
+        else if (def._type !== "link") lost.add("a note on some words");
+        else if (!safeHref(def.href)) lost.add("a link this site cannot open");
+        else links += 1;
+      }
+      /* Only one link per piece of text is kept. */
+      if (links > 1) lost.add("a second link on the same words");
+    }
+  }
+  return [...lost];
+}
+
 /* ------------------------------------------------------------------ */
 /* Lists                                                               */
 /* ------------------------------------------------------------------ */

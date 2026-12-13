@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TextBlock } from "@/types/post";
 import {
+  bodyLosses,
   groupLists,
   readBody,
   readingMinutes,
@@ -165,5 +166,46 @@ describe("readingMinutes", () => {
     expect(readingMinutes([])).toBe(1);
     expect(readingMinutes(words(200))).toBe(1);
     expect(readingMinutes(words(201))).toBe(2);
+  });
+});
+
+describe("bodyLosses", () => {
+  it("finds nothing in a body the editor makes", () => {
+    expect(
+      bodyLosses([
+        block({ style: "h2" }),
+        block({ listItem: "bullet", level: 2 }),
+        block({
+          markDefs: [{ _type: "link", _key: "l1", href: "https://imena.rw" }],
+          children: [span("linked", ["strong", "l1"])],
+        }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("names what reading the body would leave out", () => {
+    expect(
+      bodyLosses([
+        { _type: "image", asset: { _ref: "image-1" } },
+        block({ style: "lead" }),
+        block({
+          markDefs: [
+            { _type: "link", _key: "l1", href: "/blogs/another-story" },
+            { _type: "footnote", _key: "f1", text: "See above." },
+          ],
+          children: [
+            span("relative", ["l1"]),
+            span("noted", ["f1"]),
+            span("glowing", ["highlight"]),
+          ],
+        }),
+      ]),
+    ).toEqual([
+      "a picture",
+      "a paragraph style",
+      "a link this site cannot open",
+      "a note on some words",
+      "a text style",
+    ]);
   });
 });

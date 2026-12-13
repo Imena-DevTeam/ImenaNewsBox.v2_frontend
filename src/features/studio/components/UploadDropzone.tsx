@@ -40,14 +40,16 @@ const STAGGER_CAP = 8;
  * being dragged over it — the drag is the one moment the control has to say
  * that it is the thing being aimed at.
  *
- * TODO: the files are only held here. Sending them needs the signed upload
- * URLs the structure document describes, which arrive with the API.
+ * It only holds the files: whoever uses it sends them. A post's cover goes
+ * to the backend when the post is published; the albums stay on fixtures.
  */
 export function UploadDropzone({
   id = "album-photos",
   max,
   coverChoice = true,
   prompt = "Choose photographs, or drop them here",
+  accept = "image/*",
+  formats = "JPEG or PNG",
   onFilesChange,
   onCoverChange,
 }: {
@@ -59,6 +61,9 @@ export function UploadDropzone({
       already has photographs chooses the cover beside them, not here. */
   coverChoice?: boolean;
   prompt?: string;
+  /** What the file picker offers, and the line that says so. */
+  accept?: string;
+  formats?: string;
   onFilesChange?: (files: File[]) => void;
   onCoverChange?: (index: number) => void;
 }) {
@@ -149,11 +154,11 @@ export function UploadDropzone({
         <span className="text-body-sm text-member-ink mt-3 font-medium">
           {prompt}
         </span>
-        <span className="text-caption text-muted mt-1">JPEG or PNG</span>
+        <span className="text-caption text-muted mt-1">{formats}</span>
         <input
           id={id}
           type="file"
-          accept="image/*"
+          accept={accept}
           multiple={max !== 1}
           className="sr-only"
           onChange={(event) => add(event.target.files)}

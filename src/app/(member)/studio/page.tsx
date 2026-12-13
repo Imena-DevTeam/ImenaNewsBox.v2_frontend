@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { FolderPlus, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -8,12 +9,15 @@ import { ROUTES } from "@/constants/routes";
 import { ActivityList } from "@/features/admin/components/ActivityList";
 import { AdminBoard } from "@/features/admin/components/AdminBoard";
 import { AttentionQueue } from "@/features/admin/components/AttentionQueue";
-import { ResumeWriting } from "@/features/studio/components/ResumeWriting";
+import {
+  DraftCount,
+  ResumeWriting,
+} from "@/features/studio/components/ResumeWriting";
 import { StudioTabs } from "@/features/studio/components/StudioTabs";
-import { STUDIO_ACTIVITY, studioAttention } from "@/features/studio/data";
+import { recentlyPublished, studioAttention } from "@/features/studio/data";
 import { requireViewer } from "@/lib/viewer";
-import { BLOG_PAGE_POSTS } from "@/features/blogs/data";
 import { FEATURED_ALBUMS } from "@/features/gallery/data";
+import { loadPosts } from "@/app/(member)/_lib/posts";
 
 export const metadata: Metadata = {
   title: "Studio",
@@ -21,34 +25,45 @@ export const metadata: Metadata = {
 };
 
 export default async function StudioPage() {
-  const { person } = await requireViewer();
-  const drafts = [...BLOG_PAGE_POSTS]
-    .filter((post) => post.status === "draft")
-    .sort((a, b) => b.publishedOn.localeCompare(a.publishedOn));
-
-  /* The band above the queue leads with the newest draft, so the queue
-     carries the rest. */
-  const waiting = studioAttention(drafts[0]?.slug);
+  const [{ person }, posts] = await Promise.all([requireViewer(), loadPosts()]);
+  const waiting = studioAttention();
 
   /* Fixed at render on the server and handed down, so the server and the
      client agree what "2 hours ago" means. */
   const now = new Date().toISOString();
 
-  const counts = [
+  const figure = "text-h1-m text-member-ink font-bold";
+  const counts: { label: string; value: ReactNode; href: string }[] = [
+    /* Absent rather than zero when the blog cannot be asked. */
+    ...(posts
+      ? [
+          {
+            label: "Published",
+            value: (
+              <CountUp
+                value={posts.length}
+                durationMs={420}
+                className={figure}
+              />
+            ),
+            href: ROUTES.STUDIO_POSTS,
+          },
+        ]
+      : []),
     {
-      label: "Published",
-      value: BLOG_PAGE_POSTS.filter((post) => post.status === "published")
-        .length,
-      href: ROUTES.STUDIO_POSTS,
-    },
-    {
-      label: "Drafts",
-      value: drafts.length,
+      label: "Drafts here",
+      value: <DraftCount className={figure} />,
       href: ROUTES.STUDIO_POSTS,
     },
     {
       label: "Albums",
-      value: FEATURED_ALBUMS.length,
+      value: (
+        <CountUp
+          value={FEATURED_ALBUMS.length}
+          durationMs={420}
+          className={figure}
+        />
+      ),
       href: ROUTES.STUDIO_ALBUMS,
     },
   ];
@@ -71,7 +86,7 @@ export default async function StudioPage() {
       {/* The page leads with the writing, not with a row of buttons: the
           first question a writer has is where they left off. */}
       <div className="mt-5">
-        <ResumeWriting drafts={drafts} />
+        <ResumeWriting />
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">
@@ -106,15 +121,21 @@ export default async function StudioPage() {
               body: (
                 <AttentionQueue
                   items={waiting}
-                  emptyTitle="Nothing else is waiting."
-                  emptyDescription="Every other story is published, and every album has photographs in it."
+                  emptyTitle="Nothing is waiting."
+                  emptyDescription="Every album has photographs in it."
                 />
               ),
             },
             {
               id: "activity",
               heading: "Recently published",
-              body: <ActivityList entries={STUDIO_ACTIVITY} now={now} />,
+              body: posts ? (
+                <ActivityList entries={recentlyPublished(posts)} now={now} />
+              ) : (
+                <p role="alert" className="text-body-sm text-muted px-5 py-4">
+                  The family blog could not be reached.
+                </p>
+              ),
             },
           ]}
         />
@@ -132,15 +153,8 @@ export default async function StudioPage() {
                 className="focus-visible:outline-brand hover:bg-member-tint transition-fast flex flex-col items-center gap-1 px-5 py-7"
               >
                 {/* The figure climbs to itself once, when the strip is
-                    scrolled to. Still no chart in here: a number that moves
-                    is text, and it is the one sign this page is live rather
-                    than a screenshot. Shorter than the public pages' climb,
-                    because these are read rather than admired. */}
-                <CountUp
-                  value={count.value}
-                  durationMs={420}
-                  className="text-h1-m text-member-ink font-bold"
-                />
+                    scrolled to: read, not admired, so it is quick. */}
+                {count.value}
                 <span className="text-caption text-muted tracking-widest uppercase">
                   {count.label}
                 </span>

@@ -25,6 +25,7 @@ import { TRINITY } from "@/features/families/data";
    seventy or so places that already import FamilyMember from this module
    keep working, and so the fixture and the wire cannot drift apart. */
 import type {
+  BlogAuthorChoice,
   Choice,
   DirectoryEntry,
   FamilyMember,
@@ -122,6 +123,15 @@ export const SOCIAL_MEDIA_MANAGER_ID = "m-02";
  */
 export const SECOND_ADMIN_ID = "m-03";
 
+/**
+ * The blog's sample authors: the one the social media manager writes as,
+ * and one that was written in the Studio and never linked to anybody.
+ */
+export const SAMPLE_AUTHORS: BlogAuthorChoice[] = [
+  { id: "author-ngabe", name: "Ngabe", userId: SOCIAL_MEDIA_MANAGER_ID },
+  { id: "author-media-team", name: "Family Media Team", userId: null },
+];
+
 function record(index: number, branch: string): FamilyMember {
   const surname = SURNAMES[(index * 7) % SURNAMES.length]!;
   const given = GIVEN[(index * 5) % GIVEN.length]!;
@@ -151,6 +161,7 @@ function record(index: number, branch: string): FamilyMember {
           ? "deactivated"
           : "active",
     photo: "",
+    sanityAuthorId: null,
     joinedOn: `${2026 - Math.floor(index / 32)}-${String(((index * 5) % 12) + 1).padStart(2, "0")}-${String(((index * 11) % 28) + 1).padStart(2, "0")}`,
   };
 }
@@ -174,6 +185,7 @@ function register(): FamilyMember[] {
   ngabe.status = "active";
   ngabe.bornOn = "1996-09-02";
   ngabe.photo = "/images/elder-1.webp";
+  ngabe.sanityAuthorId = SAMPLE_AUTHORS[0]!.id;
 
   /* The person doing the editing. Their own record is the one the role
      control locks, so it has to be in the list rather than implied. */

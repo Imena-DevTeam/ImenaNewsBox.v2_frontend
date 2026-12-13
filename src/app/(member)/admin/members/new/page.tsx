@@ -40,6 +40,7 @@ export default async function AdminNewMemberPage() {
           <MembersTable
             people={register.people}
             choices={register.choices}
+            authors={register.authors}
             selfId={register.selfId}
             initialAdd
           />

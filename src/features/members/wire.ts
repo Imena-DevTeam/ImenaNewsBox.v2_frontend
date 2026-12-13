@@ -62,6 +62,7 @@ export function memberFromAccount(user: UserRead): FamilyMember {
     status: statusOf(user),
     joinedOn: user.created_at.slice(0, 10),
     photo: user.photo_url ?? "",
+    sanityAuthorId: user.sanity_author_id ?? null,
   };
 }
 

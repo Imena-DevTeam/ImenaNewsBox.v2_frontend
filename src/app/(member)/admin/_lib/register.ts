@@ -1,14 +1,20 @@
 import { cache } from "react";
 import {
   FAMILY_REGISTER,
+  SAMPLE_AUTHORS,
   SAMPLE_CHOICES,
   SIGNED_IN_ID,
 } from "@/features/members/data";
 import { branchSlug, memberFromAccount } from "@/features/members/wire";
 import { apiAuth } from "@/lib/api-auth";
 import { authMode } from "@/lib/auth-mode";
+import { postsService } from "@/services/posts.service";
 import { usersService } from "@/services/users.service";
-import type { FamilyMember, RegisterChoices } from "@/types/member";
+import type {
+  BlogAuthorChoice,
+  FamilyMember,
+  RegisterChoices,
+} from "@/types/member";
 
 /** The backend's largest page. */
 const PAGE_SIZE = 100;
@@ -22,6 +28,9 @@ export interface Register {
   /** The signed-in administrator's own record, which the panel will not let
       them demote or deactivate. */
   selfId: string;
+  /** The blog's Sanity authors, for crediting a writer's posts; null when
+      Sanity could not be asked, which leaves the rest of the register. */
+  authors: BlogAuthorChoice[] | null;
 }
 
 /**
@@ -45,16 +54,18 @@ export const loadRegister = cache(
         people: FAMILY_REGISTER,
         choices: SAMPLE_CHOICES,
         selfId: SIGNED_IN_ID,
+        authors: SAMPLE_AUTHORS,
       };
     }
     if (mode === "off") return null;
 
     try {
       const auth = await apiAuth();
-      const [people, subFamilies, promotions] = await Promise.all([
+      const [people, subFamilies, promotions, authors] = await Promise.all([
         everyAccount(auth),
         usersService.subFamilies(auth),
         usersService.promotions(auth),
+        blogAuthors(auth),
       ]);
       return {
         people,
@@ -67,12 +78,30 @@ export const loadRegister = cache(
           promotions: promotions.map((one) => ({ id: one.id, name: one.name })),
         },
         selfId: viewerId,
+        authors,
       };
     } catch {
       return null;
     }
   },
 );
+
+/* The authors live in Sanity, which can be down when the database is
+   not: the register still loads, without them. */
+async function blogAuthors(
+  auth: Awaited<ReturnType<typeof apiAuth>>,
+): Promise<BlogAuthorChoice[] | null> {
+  try {
+    const authors = await postsService.authors(auth);
+    return authors.map((author) => ({
+      id: author.id,
+      name: author.name?.trim() || "Unnamed author",
+      userId: author.user_id ?? null,
+    }));
+  } catch {
+    return null;
+  }
+}
 
 async function everyAccount(
   auth: Awaited<ReturnType<typeof apiAuth>>,
