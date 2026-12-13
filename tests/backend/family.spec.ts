@@ -9,14 +9,13 @@ import { invitationLink, loginCode } from "./mail";
  * the site. Nothing here is a stand-in: every code and link is the one the
  * backend sent.
  */
-test.describe.configure({ mode: "serial" });
-
-/* Unique per run, so the suite can be run again against the same database. */
+/* Unique per run, so the suite can be run again against the same database.
+   example.com, not .test: the backend refuses special-use domains. */
 const run = Date.now().toString(36);
 const member = {
   name: `Test Member ${run}`,
   familyName: `e2e-member-${run}`,
-  email: `member-${run}@e2e.test`,
+  email: `member-${run}@example.com`,
 };
 
 async function typeCode(page: Page, email: string, since: number) {
@@ -29,10 +28,12 @@ async function typeCode(page: Page, email: string, since: number) {
   });
 }
 
-test("the administrator signs in with a password and an emailed code", async ({
+/* One journey, because the backend sends a person one code a minute: a
+   second administrator login straight after the first would be refused. */
+test("an administrator invites a member, who follows the link and signs in", async ({
   page,
 }) => {
-  const since = Date.now();
+  let since = Date.now();
   await page.goto("/admin/login");
   await page.getByLabel("Name").fill(env.adminName);
   await page.getByPlaceholder("Enter password").fill(env.adminPassword);
@@ -45,17 +46,6 @@ test("the administrator signs in with a password and an emailed code", async ({
   await expect(page).toHaveURL(/\/admin$/);
   /* The sample activity is fixture mode's; a real register has none. */
   await expect(page.getByText("Recent activity")).toHaveCount(0);
-});
-
-test("a member is invited, follows the link, and signs in", async ({
-  page,
-}) => {
-  let since = Date.now();
-  await page.goto("/admin/login");
-  await page.getByLabel("Name").fill(env.adminName);
-  await page.getByPlaceholder("Enter password").fill(env.adminPassword);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await typeCode(page, env.adminEmail, since);
 
   since = Date.now();
   await page.goto("/admin/members/new");

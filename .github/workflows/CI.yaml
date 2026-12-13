@@ -94,10 +94,10 @@ jobs:
       CORS_ORIGINS: http://localhost:3200
       FRONTEND_URL: http://localhost:3200
       FIRST_ADMIN_FAMILY_NAME: e2e-admin
-      FIRST_ADMIN_EMAIL: admin@e2e.test
+      FIRST_ADMIN_EMAIL: admin@example.com
       FIRST_ADMIN_PASSWORD: e2e-admin-password
       FIRST_ADMIN_SUB_FAMILY: WIHOGORA
-      EMAIL_FROM: newsbox@e2e.test
+      EMAIL_FROM: newsbox@example.com
       SMTP_HOST: localhost
       SMTP_PORT: "1025"
       SMTP_SECURITY: none
