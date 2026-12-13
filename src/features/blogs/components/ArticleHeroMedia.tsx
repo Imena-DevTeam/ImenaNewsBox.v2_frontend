@@ -1,5 +1,5 @@
 import { placeholderFor } from "@/types/media";
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { imenaCrest } from "@/lib/images";
 import { coverTransitionName } from "@/lib/transition-names";
 import type { Article } from "@/types/post";

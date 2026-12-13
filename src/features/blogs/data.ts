@@ -10,6 +10,7 @@ import {
   handover3,
   storyCircle,
 } from "@/lib/images";
+import { formatDate } from "@/lib/dates";
 
 /**
  * The sample blog, for fixture mode (no backend): a handful of published
@@ -89,13 +90,7 @@ interface BlogPagePost extends FeaturedPost {
  * day is the day in UTC, as the backend's birthdays are.
  */
 export function formatPostDate(iso: string): string {
-  const when = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00Z` : iso;
-  return new Date(when).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDate(iso, "long");
 }
 
 /** The story the blogs page opens with, and the one the design shows. */

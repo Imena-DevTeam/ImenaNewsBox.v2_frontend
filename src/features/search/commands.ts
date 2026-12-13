@@ -7,7 +7,7 @@ import {
 } from "@/constants/nav";
 import { ROUTES } from "@/constants/routes";
 import { TRINITY } from "@/features/families/data";
-import { shownAlbums, type Album } from "@/features/gallery/data";
+import { shownAlbums, type Album } from "@/features/gallery/albums";
 import { mayUseStudio, type Role } from "@/lib/session";
 import type { DirectoryEntry } from "@/types/member";
 import type { BlogPost } from "@/types/post";
@@ -21,20 +21,29 @@ function pages(items: NavItem[], prefix = ""): Command[] {
   }));
 }
 
+/** The pages the palette offers the person signed in: cheap, so every page
+    carries them. */
+export function pageCommands(role: Role | null): Command[] {
+  const isAdmin = role === "admin";
+  const mayWrite = role !== null && mayUseStudio(role);
+  return [
+    ...pages(MEMBER_NAV),
+    ...(mayWrite ? pages(STUDIO_TABS, "Studio") : []),
+    ...(isAdmin ? pages(ADMIN_TABS, "Admin") : []),
+  ];
+}
+
 /**
- * Everything the search palette can reach, for the person signed in.
+ * The people, stories and albums the palette can reach. Asked for when the
+ * palette is first opened (`actions/search.ts`), not with every page: the
+ * directory, the blog and the gallery are walked to build it, and nobody
+ * needs them until they search.
  *
- * Built on the server and handed to the palette as plain data, so the
- * register and the post list are not bundled into every member page's
- * JavaScript. A member is taken to the relative's own page; an
- * administrator to the person's record in the register.
- *
- * The people are the directory (`GET /users`), the stories the blog
- * (`GET /posts`) and the albums the gallery's (`GET /albums`, only those
- * with a photograph, as the gallery shows them), or their samples in
- * fixture mode, all loaded by the member layout.
+ * A member is taken to the relative's own page; an administrator to the
+ * person's record in the register. Albums are only those with a
+ * photograph, as the gallery shows them.
  */
-export function searchCommands(
+export function contentCommands(
   role: Role | null,
   people: DirectoryEntry[],
   stories: BlogPost[],
@@ -42,12 +51,7 @@ export function searchCommands(
 ): Command[] {
   const branchName = new Map(TRINITY.map((b) => [b.slug, b.name]));
   const isAdmin = role === "admin";
-  const mayWrite = role !== null && mayUseStudio(role);
-
   return [
-    ...pages(MEMBER_NAV),
-    ...(mayWrite ? pages(STUDIO_TABS, "Studio") : []),
-    ...(isAdmin ? pages(ADMIN_TABS, "Admin") : []),
     ...people.map((person) => ({
       id: `person-${person.id}`,
       label: person.name,
@@ -71,5 +75,18 @@ export function searchCommands(
       ...(album.location ? { hint: album.location } : {}),
       href: `${ROUTES.GALLERY}/${album.slug}`,
     })),
+  ];
+}
+
+/** Everything the palette can reach, pages and content together. */
+export function searchCommands(
+  role: Role | null,
+  people: DirectoryEntry[],
+  stories: BlogPost[],
+  albums: Album[],
+): Command[] {
+  return [
+    ...pageCommands(role),
+    ...contentCommands(role, people, stories, albums),
   ];
 }

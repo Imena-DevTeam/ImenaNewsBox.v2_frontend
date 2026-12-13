@@ -1,5 +1,6 @@
 import { ROUTES } from "@/constants/routes";
 import type { NotificationRead, NotificationsRead } from "@/types/wire";
+import { formatDate } from "@/lib/dates";
 
 export type NotificationKind =
   "post" | "resource" | "album" | "wish" | "birthday";
@@ -32,12 +33,6 @@ export interface FamilyUpdates {
 function branch(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
-
-const DAY_MONTH = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  day: "numeric",
-  timeZone: "UTC",
-});
 
 function worded(item: NotificationRead): FamilyNotification {
   const base = {
@@ -95,7 +90,7 @@ export function updatesFromRead(read: NotificationsRead): FamilyUpdates {
       id: `birthday-${birthday.member.id}`,
       kind: "birthday",
       title: `${birthday.member.display_name}'s birthday ${when(birthday.days_until)}`,
-      detail: `${branch(birthday.member.sub_family.name)} family · ${DAY_MONTH.format(new Date(`${birthday.falls_on}T12:00:00Z`))}${birthday.wished ? " · You wished them" : ""}`,
+      detail: `${branch(birthday.member.sub_family.name)} family · ${formatDate(birthday.falls_on, "dayMonth")}${birthday.wished ? " · You wished them" : ""}`,
       at: `${birthday.falls_on}T00:00:00Z`,
       href: ROUTES.BIRTHDAYS,
       unread: false,

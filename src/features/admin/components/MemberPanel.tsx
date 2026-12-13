@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
-import { branchName } from "@/features/members/data";
+import { branchName } from "@/features/members/register";
 import { promotionLabel } from "@/features/members/wire";
 import type {
   BlogAuthorChoice,

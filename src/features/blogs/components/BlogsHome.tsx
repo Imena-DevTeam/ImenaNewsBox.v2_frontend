@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import Link from "next/link";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { PopperOrnament } from "@/components/ui/Ornaments";

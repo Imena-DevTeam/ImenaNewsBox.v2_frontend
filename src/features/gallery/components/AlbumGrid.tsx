@@ -1,7 +1,7 @@
 "use client";
 
 import { placeholderFor } from "@/types/media";
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { useState } from "react";
 import { Expand } from "lucide-react";
 import type { AlbumPhoto } from "../data";

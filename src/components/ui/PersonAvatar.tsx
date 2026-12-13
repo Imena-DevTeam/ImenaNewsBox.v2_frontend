@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { cn } from "@/lib/cn";
 import type { ImageSource } from "@/types/media";
 

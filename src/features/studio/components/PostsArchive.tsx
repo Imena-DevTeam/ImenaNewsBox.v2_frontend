@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import Link from "next/link";
 import { Folder, Search, UserRound } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";

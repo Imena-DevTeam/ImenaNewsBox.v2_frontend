@@ -12,16 +12,7 @@ import type { FamilyDocument } from "../types";
 import { fileHref, formatFileSize, inReadingOrder } from "../wire";
 import { DocumentForm } from "./DocumentForm";
 import { reach } from "@/lib/reach";
-
-/* In UTC, like every date here: the server renders in UTC and a phone in
-   Kigali reads UTC+2, so a document published late in the evening showed
-   a different day on each, and the page failed to hydrate. */
-const PUBLISHED = new Intl.DateTimeFormat("en-US", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
+import { formatDate } from "@/lib/dates";
 
 /**
  * The studio's list of the family's documents: each one opens, is
@@ -93,7 +84,7 @@ export function DocumentsBoard({
                     CATEGORY_LABEL[document.category],
                     document.featured ? "Featured" : null,
                     formatFileSize(document.fileSize),
-                    PUBLISHED.format(new Date(document.publishedAt)),
+                    formatDate(document.publishedAt, "short"),
                     document.uploadedBy,
                   ]
                     .filter(Boolean)

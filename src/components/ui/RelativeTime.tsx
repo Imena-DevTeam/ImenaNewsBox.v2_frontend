@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/dates";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -43,11 +45,7 @@ export function RelativeTime({
   className?: string;
 }) {
   const at = new Date(iso);
-  const exact = at.toLocaleString("en-US", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "UTC",
-  });
+  const exact = formatDate(at, "dateTime");
 
   return (
     <time dateTime={iso} title={exact} className={className}>
