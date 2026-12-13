@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { z } from "zod";
 import { checkAdminCredential } from "@/features/auth/admin";
 import { roleForName } from "@/features/auth/roles";
 import { adminLoginSchema, userLoginSchema } from "@/features/auth/schemas";
@@ -216,17 +217,12 @@ export async function verifyLoginCode(code: string): Promise<VerifyOutcome> {
   }
 
   const agent = await userAgent();
-  let accessToken: string;
-  let expiresIn: number;
-  let refreshToken: string | undefined;
+  let exchange: Awaited<ReturnType<typeof authService.verify>>;
   try {
-    const { data, headers: answer } = await authService.verify(
+    exchange = await authService.verify(
       { family_name: pending.familyName, code: digits },
       { userAgent: agent },
     );
-    accessToken = data.access_token;
-    expiresIn = data.expires_in;
-    refreshToken = readRefreshToken(answer);
   } catch (error) {
     return {
       ok: false,
@@ -236,6 +232,22 @@ export async function verifyLoginCode(code: string): Promise<VerifyOutcome> {
       ),
     };
   }
+  return openBackendSession(store, exchange, agent);
+}
+
+/**
+ * The second half of every way in, with a backend: keep the tokens the
+ * backend answered with, ask it who this is, and write the session. The
+ * code and Google end the same way, so they are the same session after it.
+ */
+async function openBackendSession(
+  store: Awaited<ReturnType<typeof cookies>>,
+  exchange: Awaited<ReturnType<typeof authService.verify>>,
+  agent: string | undefined,
+): Promise<VerifyOutcome> {
+  const accessToken = exchange.data.access_token;
+  const expiresIn = exchange.data.expires_in;
+  const refreshToken = readRefreshToken(exchange.headers);
   if (!refreshToken) {
     return {
       ok: false,
@@ -264,9 +276,86 @@ export async function verifyLoginCode(code: string): Promise<VerifyOutcome> {
     access: { token: accessToken, expiresIn },
     refresh: refreshToken,
   });
-  /* Spent: one pending login, one session. */
+  /* Spent, if there was one: one login, one session. */
   store.delete(PENDING_COOKIE);
   return { ok: true, role: me.role };
+}
+
+/* A Google ID token is a JWT: three base64url parts. Checked for shape and
+   size only; Google's signature, audience and expiry are the backend's to
+   check (its core/google.py). */
+const credentialSchema = z
+  .string()
+  .max(8192)
+  .regex(/^[\w-]+\.[\w-]+\.[\w-]+$/);
+const passwordSchema = z.string().min(1).max(256);
+
+/**
+ * Signing in with Google instead of an emailed code (`POST /auth/google`).
+ *
+ * `credential` is what Google's button hands the page. The backend checks
+ * it, finds the active person with that Google account's address, and
+ * answers exactly as `/auth/verify` does. An administrator sends their
+ * password with it: Google proves the address, the password proves the
+ * administrator. A member's password, if one were sent, is ignored.
+ *
+ * Only with a backend. In fixture mode there is nobody to check Google's
+ * signature, so the button is not offered at all.
+ */
+export async function signInWithGoogle(
+  credential: string,
+  password?: string,
+): Promise<VerifyOutcome> {
+  const token = credentialSchema.safeParse(credential);
+  if (!token.success) {
+    return {
+      ok: false,
+      message: "Google's answer could not be read. Try again.",
+    };
+  }
+  const secret =
+    password === undefined ? undefined : passwordSchema.safeParse(password);
+  if (secret && !secret.success) return { ok: false, message: ADMIN_REFUSED };
+
+  if (authMode() !== "backend") {
+    return { ok: false, message: "Google sign-in is not set up on this site." };
+  }
+
+  const store = await cookies();
+  const agent = await userAgent();
+  let exchange: Awaited<ReturnType<typeof authService.google>>;
+  try {
+    exchange = await authService.google(
+      { id_token: token.data, password: secret?.data ?? null },
+      { userAgent: agent },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "admin_password_required") {
+      return {
+        ok: false,
+        message:
+          "Administrators sign in with Google from the administrators' log in, with their password.",
+      };
+    }
+    if (error instanceof ApiError && error.code === "invalid_credentials") {
+      return {
+        ok: false,
+        message:
+          "That is not the password of the administrator signed in to Google.",
+      };
+    }
+    /* The rest name their cause (an address nobody is registered with, a
+       token Google did not sign), and only the person holding that Google
+       account sees them: the backend's auth.md. */
+    return {
+      ok: false,
+      message: said(
+        error,
+        "We could not reach the server. Try again in a moment.",
+      ),
+    };
+  }
+  return openBackendSession(store, exchange, agent);
 }
 
 /**

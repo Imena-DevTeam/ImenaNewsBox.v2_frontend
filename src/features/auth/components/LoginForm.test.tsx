@@ -42,7 +42,7 @@ beforeEach(() => {
 
 describe("LoginForm", () => {
   it("asks for a family name before going on", async () => {
-    render(<LoginForm />);
+    render(<LoginForm googleClientId={null} />);
 
     logIn();
 
@@ -53,7 +53,7 @@ describe("LoginForm", () => {
   });
 
   it("goes on to the verify step", async () => {
-    render(<LoginForm />);
+    render(<LoginForm googleClientId={null} />);
 
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Imena" },
@@ -65,7 +65,7 @@ describe("LoginForm", () => {
   });
 
   it("links to the admin login", () => {
-    render(<LoginForm />);
+    render(<LoginForm googleClientId={null} />);
 
     expect(screen.getByRole("link", { name: "Log in here" })).toHaveAttribute(
       "href",
@@ -78,7 +78,7 @@ describe("LoginForm, as the blogger", () => {
   /* She uses the family's one login. The name goes to the server, which
      looks it up in the register and holds the answer in a cookie. */
   it("hands the name to the server rather than deciding here", async () => {
-    render(<LoginForm />);
+    render(<LoginForm googleClientId={null} />);
 
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Ngabe" },
@@ -92,7 +92,7 @@ describe("LoginForm, as the blogger", () => {
      you an administrator until 12 Nov 2026. Nothing about what you are may
      travel in a URL, for the blogger or for anybody else. */
   it("puts no role in the URL, whoever signs in", async () => {
-    render(<LoginForm />);
+    render(<LoginForm googleClientId={null} />);
 
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Ngabe" },
@@ -105,7 +105,7 @@ describe("LoginForm, as the blogger", () => {
 
   it("carries the destination, which is all a URL decides", async () => {
     params = new URLSearchParams({ next: "/studio/posts" });
-    render(<LoginForm />);
+    render(<LoginForm googleClientId={null} />);
 
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Ngabe" },
@@ -123,7 +123,7 @@ describe("LoginForm, as the blogger", () => {
       ok: false,
       message: "Nope.",
     } as never);
-    render(<LoginForm />);
+    render(<LoginForm googleClientId={null} />);
 
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Imena" },
@@ -147,7 +147,7 @@ describe("AdminLoginForm", () => {
   };
 
   it("sends both halves of the credential to the server", async () => {
-    render(<AdminLoginForm />);
+    render(<AdminLoginForm googleClientId={null} />);
     fill();
 
     await waitFor(() =>
@@ -163,7 +163,7 @@ describe("AdminLoginForm", () => {
       ok: false,
       message: "That name and password do not match an administrator.",
     } as never);
-    render(<AdminLoginForm />);
+    render(<AdminLoginForm googleClientId={null} />);
     fill();
 
     expect(
@@ -177,7 +177,7 @@ describe("AdminLoginForm", () => {
   /* The design asks for a name on both doors. What this door adds is the
      password, so a blank one goes nowhere and nothing is held. */
   it("will not go on without a password", async () => {
-    render(<AdminLoginForm />);
+    render(<AdminLoginForm googleClientId={null} />);
 
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Aganze" },
@@ -193,7 +193,7 @@ describe("AdminLoginForm", () => {
      you on the overview with no way back to where you were going. */
   it("carries on to where the gate stopped them", async () => {
     params = new URLSearchParams({ next: "/admin/members" });
-    render(<AdminLoginForm />);
+    render(<AdminLoginForm googleClientId={null} />);
 
     expect(screen.getByText("/admin/members")).toBeInTheDocument();
 
@@ -210,7 +210,7 @@ describe("AdminLoginForm", () => {
      sent. */
   it("ignores an off-site destination", async () => {
     params = new URLSearchParams({ next: "//evil.example.com" });
-    render(<AdminLoginForm />);
+    render(<AdminLoginForm googleClientId={null} />);
     fill();
 
     await waitFor(() =>
@@ -219,7 +219,7 @@ describe("AdminLoginForm", () => {
   });
 
   it("links back to the member login", () => {
-    render(<AdminLoginForm />);
+    render(<AdminLoginForm googleClientId={null} />);
 
     expect(screen.getByRole("link", { name: "Member log in" })).toHaveAttribute(
       "href",

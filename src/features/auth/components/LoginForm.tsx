@@ -11,7 +11,7 @@ import { beginMemberLogin } from "@/app/actions/session";
 import { userLoginSchema, type UserLoginValues } from "../schemas";
 import { AuthButton } from "./AuthButton";
 import { AuthSwitch } from "./AuthSwitch";
-import { GoogleButton } from "./GoogleButton";
+import { GoogleSignIn } from "./GoogleSignIn";
 import { OrDivider } from "./OrDivider";
 import { reach } from "@/lib/reach";
 
@@ -25,7 +25,11 @@ import { reach } from "@/lib/reach";
  * administrator — is the backend's answer after the code, never something
  * this form or the URL decides.
  */
-export function LoginForm() {
+export function LoginForm({
+  googleClientId,
+}: {
+  googleClientId: string | null;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const [failed, setFailed] = useState<string | null>(null);
@@ -81,7 +85,7 @@ export function LoginForm() {
       </form>
 
       <OrDivider />
-      <GoogleButton />
+      <GoogleSignIn clientId={googleClientId} />
 
       <AuthSwitch
         prompt="Family admin?"
