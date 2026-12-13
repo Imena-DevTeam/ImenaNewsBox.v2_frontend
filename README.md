@@ -45,12 +45,15 @@ The app runs at http://localhost:3000.
 
 Copy `.env.example` to `.env.local`. Never commit `.env.local`.
 
-| Variable              | Purpose                     |
-| --------------------- | --------------------------- |
-| `NEXT_PUBLIC_API_URL` | Base URL of the backend API |
-| `AUTH_SECRET`         | Auth.js session secret      |
-| `AUTH_GOOGLE_ID`      | Google OAuth client id      |
-| `AUTH_GOOGLE_SECRET`  | Google OAuth client secret  |
+| Variable           | Purpose                                                      |
+| ------------------ | ------------------------------------------------------------ |
+| `API_URL`          | the backend, with `/api/v1`; server-only                     |
+| `FRONTEND_ORIGIN`  | this site's origin, sent to the backend as `Origin`          |
+| `AUTH_SECRET`      | signs the session cookies (`npx auth secret`)                |
+| `API_TIMEOUT_MS`   | optional; how long one request may take                      |
+| `GOOGLE_CLIENT_ID` | optional; the backend's Google client ID, for Google sign-in |
+
+`.env.example` says more about each.
 
 ## Project structure
 

@@ -1924,7 +1924,7 @@ Each one is a PR on its own and leaves the gate green.
 | 9   | studio posts: image upload, then create, patch or delete by Sanity id; drafts stay on the device. **Done**, see below                                                                          |
 | 10  | resources: list, a route handler streaming the PDF, an upload screen for social media managers and admins. **Done**, see below                                                                 |
 | 11  | fixtures retired where the API answers; Playwright against a seeded backend; hosting variables. **Done**, see below                                                                            |
-| 12  | Google sign-in, once everything else works end to end (the user's call, 18 Nov 2026). See below                                                                                                |
+| 12  | Google sign-in. **Done**, see below                                                                                                                                                            |
 
 ### B2: the reset-request queue, as built
 
@@ -2481,14 +2481,15 @@ before the ruleset asks for it.
 
 **Hosting on Vercel** (the user's choice, 12 Dec 2026):
 
-| Where   | Variable          | Value                                                       |
-| ------- | ----------------- | ----------------------------------------------------------- |
-| Vercel  | `API_URL`         | the backend's public address, with `/api/v1`                |
-| Vercel  | `FRONTEND_ORIGIN` | this site's address, such as `https://newsbox.example.org`  |
-| Vercel  | `AUTH_SECRET`     | `npx auth secret`; changing it signs every device out       |
-| Vercel  | `API_TIMEOUT_MS`  | optional; 10000 by default                                  |
-| backend | `CORS_ORIGINS`    | must include `FRONTEND_ORIGIN`, or refresh and logout fail  |
-| backend | `FRONTEND_URL`    | the same address: the emailed links point there, over https |
+| Where   | Variable           | Value                                                       |
+| ------- | ------------------ | ----------------------------------------------------------- |
+| Vercel  | `API_URL`          | the backend's public address, with `/api/v1`                |
+| Vercel  | `FRONTEND_ORIGIN`  | this site's address, such as `https://newsbox.example.org`  |
+| Vercel  | `AUTH_SECRET`      | `npx auth secret`; changing it signs every device out       |
+| Vercel  | `API_TIMEOUT_MS`   | optional; 10000 by default                                  |
+| Vercel  | `GOOGLE_CLIENT_ID` | optional; the backend's value, for Google sign-in (step 12) |
+| backend | `CORS_ORIGINS`     | must include `FRONTEND_ORIGIN`, or refresh and logout fail  |
+| backend | `FRONTEND_URL`     | the same address: the emailed links point there, over https |
 
 - Uploads are refused above 4 MB here (step 10); reading a PDF streams, so
   it is not capped.
@@ -2499,23 +2500,42 @@ before the ruleset asks for it.
 - The member pages are `force-dynamic`, so a preview build with no
   `API_URL` is `off` mode: nobody can sign in, which is the right way round.
 
-### Step 12, later: Google sign-in
+### Step 12, applied 13 Dec 2026: Google sign-in
 
-Deferred by the user until everything else works end to end. What it takes:
+"Continue with Google" works on both doors, in backend mode, when
+`GOOGLE_CLIENT_ID` is set. It takes the place of the emailed code: the
+session starts straight away and the person lands where a code would have
+taken them. The backend did all of it already (`POST /auth/google`, its
+`auth.md`).
 
-- **Google Cloud console**: a Web application OAuth client; this site's
-  origins under "Authorized JavaScript origins" (`http://localhost:3000`
-  and the production address); test users while the consent screen is in
-  testing.
-- **`NEXT_PUBLIC_GOOGLE_CLIENT_ID`**, equal to the backend's
-  `GOOGLE_CLIENT_ID`: the backend checks the ID token's audience against
-  it.
-- **The button**: Google Identity Services' button posts its `credential`
-  to a server action, which calls `POST /auth/google` (with the password,
-  for an administrator) and keeps the tokens as `verifyLoginCode` does.
-  `GoogleButton` is disabled until then.
-- **Leftovers**: none now. `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and
-  `next-auth` went in §24.
+| What              | Now                                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| the button        | Google's own (`GoogleButton`, Google Identity Services), outline, "Continue with Google": only it is handed the signed ID token    |
+| the action        | `signInWithGoogle(credential, password?)` in `actions/session.ts` → `POST /auth/google`, then the same session ending as the code  |
+| the shared ending | `openBackendSession()`: keep both tokens, ask `/users/me`, write `imena_member`, drop any login in progress                        |
+| administrators    | the administrators' door reads the password from its form when Google answers, and asks for it first when it is empty              |
+| refusals          | an administrator at the member door is sent to their own; a wrong password says so without a name; the rest in the backend's words |
+| the client ID     | `GOOGLE_CLIENT_ID`, the backend's name, read on the server (`lib/google.ts`) and passed to the button: no `NEXT_PUBLIC_` copy      |
+| without it        | fixture mode, no client ID, or Google's script not loading: the design's button, disabled, saying why                              |
+
+**Why Google's button and not ours.** The backend checks an ID token, and
+Google hands one only to its rendered button or One Tap. A button of ours
+with Google's logo on it could not get one.
+
+**The client ID is baked into the login pages**, which are prerendered: set
+it before building, as a `NEXT_PUBLIC_` value would have to be.
+
+**To turn it on:** a Web application OAuth client in Google Cloud, with
+this site's origins under "Authorized JavaScript origins"
+(`http://localhost:3000` and the production address; test users while the
+consent screen is in testing); its ID as `GOOGLE_CLIENT_ID` both here and
+on the backend.
+
+**Not walked end to end**: CI has no Google account. The component and the
+action are tested with Google's script and the backend stood in for.
+
+**Gate:** typecheck, lint and format clean. **651 tests over 81 files.**
+`pnpm build` compiles; `/login` 256 kB first load, `/admin/login` 246 kB.
 
 ### Stays on fixtures
 
@@ -2551,7 +2571,7 @@ From a frontend-only review of `main` at `35fac17`, graded A−.
 | full `zod` in every form's bundle               | `zod/mini` in the six schema files the browser loads; server-only files keep `zod`                                                                                                           |
 | six raw hex strokes in `PublicTreeIllustration` | `var(--color-brand)` / `var(--color-tree-ink)`, like the paths beside them                                                                                                                   |
 | `next-auth`, `zustand`, `react-query-devtools`  | removed; nothing imported them                                                                                                                                                               |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`          | removed from `.env.example`; step 12 needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` instead                                                                                                            |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`          | removed from `.env.example`; step 12 uses `GOOGLE_CLIENT_ID`, the backend's name                                                                                                             |
 | `vitest run --passWithNoTests`                  | `vitest run`, in `test` and `test:coverage`: a setup that finds no tests now fails                                                                                                           |
 
 > [!IMPORTANT]
@@ -2599,6 +2619,12 @@ handled.
 | a rejected server action (offline, a redeploy under an open tab, a body over the host's limit) left buttons on "Saving…", forms silent, and inside `startTransition` replaced the studio page and lost what was typed                | every call from the browser goes through `reach()` (`lib/reach.ts`), which turns a rejection into one more `{ ok: false, message }`                     |
 | the documents board's and viewer's dates had no time zone, so the server (UTC) and a phone (UTC+2) could disagree, and the page failed to hydrate                                                                                    | `timeZone: "UTC"`, like every other date                                                                                                                |
 | `X-Powered-By: Next.js` on every answer                                                                                                                                                                                              | `poweredByHeader: false`                                                                                                                                |
+
+**One case it missed, closed in #41:** dot segments. `/.//evil.com` stays on
+this origin as written, but parsing drops the `.`, so the path returned was
+`//evil.com`, which the redirect read as another site. `safeReturnPath()` now
+refuses a parsed path that starts with `//`; every other trick is already
+normalised by the parser, so what it returns starts with a single `/`.
 
 `reach()` refuses, at compile time, an action whose refusal says more than a
 message: the invitation's says whether the link is spent, and a made-up one

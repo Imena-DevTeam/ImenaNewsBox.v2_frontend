@@ -28,6 +28,9 @@ const serverSchema = z.object({
     .string()
     .url("FRONTEND_ORIGIN must be a full origin, such as http://localhost:3000")
     .optional(),
+  /* The same value as the backend's GOOGLE_CLIENT_ID: it checks that a
+     Google token was issued for it. */
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -37,6 +40,7 @@ export function serverEnv(): ServerEnv {
     API_URL: process.env.API_URL || undefined,
     API_TIMEOUT_MS: process.env.API_TIMEOUT_MS || undefined,
     FRONTEND_ORIGIN: process.env.FRONTEND_ORIGIN || undefined,
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || undefined,
   });
 }
 

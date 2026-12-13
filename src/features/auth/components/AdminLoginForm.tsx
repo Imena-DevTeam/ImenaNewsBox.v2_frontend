@@ -12,7 +12,7 @@ import { beginAdminLogin } from "@/app/actions/session";
 import { adminLoginSchema, type AdminLoginValues } from "../schemas";
 import { AuthButton } from "./AuthButton";
 import { AuthSwitch } from "./AuthSwitch";
-import { GoogleButton } from "./GoogleButton";
+import { GoogleSignIn } from "./GoogleSignIn";
 import { OrDivider } from "./OrDivider";
 import { reach } from "@/lib/reach";
 
@@ -37,13 +37,19 @@ import { reach } from "@/lib/reach";
  * Both fields now go to beginAdminLogin, which checks them on the server
  * before anything is held.
  */
-export function AdminLoginForm() {
+export function AdminLoginForm({
+  googleClientId,
+}: {
+  googleClientId: string | null;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const [failed, setFailed] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
+    getValues,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<AdminLoginValues>({
     resolver: zodResolver(adminLoginSchema),
@@ -122,7 +128,11 @@ export function AdminLoginForm() {
       ) : null}
 
       <OrDivider />
-      <GoogleButton />
+      <GoogleSignIn
+        clientId={googleClientId}
+        password={() => getValues("password")}
+        onPasswordMissing={() => setFocus("password")}
+      />
 
       <AuthSwitch
         prompt="Not an admin?"
