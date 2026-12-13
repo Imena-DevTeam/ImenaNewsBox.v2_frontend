@@ -218,8 +218,10 @@ const SAMPLE_PARAGRAPHS = [
  * showed the same text. A fixture that cannot tell two posts apart cannot be
  * used to judge a writing surface.
  *
- * TODO: the blog API. These are written in the family's voice so the reading
- * face and the editor can both be reviewed honestly, and they are samples.
+ * They are fixture mode's blog (no `API_URL`); with a backend the posts are
+ * the real ones (`_lib/posts.ts`). Written in the family's voice so the
+ * reading face and the editor can both be reviewed honestly, and they are
+ * samples.
  */
 const BODIES: Record<string, string[]> = {
   "echoes-across-the-thousand-hills": [

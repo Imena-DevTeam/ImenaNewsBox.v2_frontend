@@ -23,9 +23,11 @@ import { ApiError } from "@/types/api";
  * > wait on the same call, and its result is kept for the backend's 30
  * > seconds, so one that arrives a moment late gets the same new tokens
  * > rather than spending the old one again. That holds within one server
- * > process, which is how this is deployed (one container). Across several,
- * > the 409 still arrives, and the middleware carries on with the access
- * > token it has, which is why it refreshes two minutes early.
+ * > process. On Vercel (the host since 12 Dec 2026) each instance has its
+ * > own memory, so two requests landing on two instances can both try: the
+ * > second gets the 409 within the backend's 30 seconds, and the middleware
+ * > carries on with the access token it has, which is why it refreshes two
+ * > minutes early. Only the first answer writes the new tokens.
  */
 export const REFRESH_AHEAD_MS = 2 * 60 * 1000;
 
