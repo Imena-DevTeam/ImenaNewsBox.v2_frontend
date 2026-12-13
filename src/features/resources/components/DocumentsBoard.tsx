@@ -11,11 +11,16 @@ import { CATEGORY_LABEL } from "../categories";
 import type { FamilyDocument } from "../types";
 import { fileHref, formatFileSize, inReadingOrder } from "../wire";
 import { DocumentForm } from "./DocumentForm";
+import { reach } from "@/lib/reach";
 
+/* In UTC, like every date here: the server renders in UTC and a phone in
+   Kigali reads UTC+2, so a document published late in the evening showed
+   a different day on each, and the page failed to hydrate. */
 const PUBLISHED = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   month: "short",
   year: "numeric",
+  timeZone: "UTC",
 });
 
 /**
@@ -52,7 +57,7 @@ export function DocumentsBoard({
   const remove = (document: FamilyDocument) => {
     setDeleting(null);
     startTransition(async () => {
-      const outcome = await deleteDocument(document.id);
+      const outcome = await reach(deleteDocument(document.id));
       if (outcome.ok) setGone((was) => new Set(was).add(document.id));
       toast({ message: outcome.message });
     });

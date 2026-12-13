@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { RefreshCw } from "lucide-react";
 import { useOnline } from "@/hooks/useOnline";
 import { Button } from "@/components/ui/Button";
+import { useRetry } from "@/hooks/useRetry";
 
 /**
  * Whatever fails inside the member frames lands here rather than on a blank
@@ -16,15 +17,15 @@ export default function MemberError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const retry = useRetry(reset);
   const online = useOnline();
 
   /* A page that failed because the connection dropped tries again by itself
      the moment the connection is back. */
   useEffect(() => {
-    const retry = () => reset();
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
-  }, [reset]);
+  }, [retry]);
 
   if (!online) {
     return (
@@ -57,7 +58,7 @@ export default function MemberError({
         </p>
       ) : null}
 
-      <Button variant="brand" onClick={reset} className="mt-8">
+      <Button variant="brand" onClick={retry} className="mt-8">
         <RefreshCw aria-hidden className="size-4" />
         Try again
       </Button>

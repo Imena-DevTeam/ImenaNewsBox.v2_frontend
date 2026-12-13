@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ROUTES } from "@/constants/routes";
 import { AdminTabs } from "@/features/admin/components/AdminTabs";
+import { useRetry } from "@/hooks/useRetry";
 
 /** What failed, read from the path, so the page says which tool rather than
     "this tool". */
@@ -30,6 +31,7 @@ export default function AdminError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const retry = useRetry(reset);
   const pathname = usePathname();
 
   return (
@@ -54,7 +56,7 @@ export default function AdminError({
         ) : null}
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <Button variant="brand" onClick={reset}>
+          <Button variant="brand" onClick={retry}>
             <RefreshCw aria-hidden className="size-4" />
             Try again
           </Button>

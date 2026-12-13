@@ -5,6 +5,7 @@ import { confirmEmail, sendEmailCode } from "@/app/actions/profile";
 import { Button } from "@/components/ui/Button";
 import { OtpInput } from "@/features/auth/components/OtpInput";
 import type { MyAccount } from "@/types/member";
+import { reach } from "@/lib/reach";
 
 /**
  * Shown only while the address on the account is unconfirmed, which happens
@@ -31,7 +32,7 @@ export function EmailConfirmation({
   const confirm = async () => {
     setBusy(true);
     setRefused(null);
-    const outcome = await confirmEmail(code);
+    const outcome = await reach(confirmEmail(code));
     setBusy(false);
     if (!outcome.ok) {
       setRefused(outcome.message);
@@ -44,7 +45,7 @@ export function EmailConfirmation({
   const resend = async () => {
     setRefused(null);
     setWaiting(true);
-    const outcome = await sendEmailCode();
+    const outcome = await reach(sendEmailCode());
     if (!outcome.ok) {
       setWaiting(false);
       setRefused(outcome.message);

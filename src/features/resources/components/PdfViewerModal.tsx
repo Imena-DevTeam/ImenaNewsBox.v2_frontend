@@ -11,6 +11,7 @@ import { fileHref, formatFileSize } from "../wire";
 const PUBLISHED = new Intl.DateTimeFormat("en-US", {
   month: "long",
   year: "numeric",
+  timeZone: "UTC",
 });
 
 /**

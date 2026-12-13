@@ -50,6 +50,36 @@ export const SESSION_MAX_AGE = 60 * 60 * 24 * 90;
 /** Where a signed-out visitor is sent back to after logging in. */
 export const RETURN_PARAM = "next";
 
+/* Any origin will do: it is only there to see whether a value leaves it. */
+const HERE = "https://imena.invalid";
+
+/**
+ * A `next` value as a path on this site, or null.
+ *
+ * Checking the string is not enough. The URL parser drops tabs and
+ * newlines and reads a backslash as a slash, so `/%09/evil.com` and
+ * `/%5Cevil.com` pass a `startsWith("//")` test and still resolve to
+ * another site. So the value is parsed the way the browser will parse it
+ * and kept only if it stays on this origin, and what is returned is the
+ * parsed path, not the raw text. The pages in `refuse` are refused too, so
+ * a login never sends somebody to a login.
+ */
+export function safeReturnPath(
+  raw: string | null | undefined,
+  refuse: readonly string[] = [],
+): string | null {
+  if (!raw || !raw.startsWith("/")) return null;
+  let url: URL;
+  try {
+    url = new URL(raw, HERE);
+  } catch {
+    return null;
+  }
+  if (url.origin !== HERE) return null;
+  if (refuse.some((path) => url.pathname === path)) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 /** The family name a login form starts with, after an invitation is
     accepted. Family names are not secret (the backend's auth.md), and it
     only fills a field: the code, and an administrator's password, still

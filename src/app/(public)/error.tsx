@@ -3,6 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { Container } from "@/components/layout/Container";
 import { Button } from "@/components/ui/Button";
+import { useRetry } from "@/hooks/useRetry";
 
 /**
  * Whatever fails on a public page lands here rather than on a blank one. The
@@ -16,6 +17,7 @@ export default function PublicError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const retry = useRetry(reset);
   return (
     <Container className="py-24 text-center md:py-32">
       <p className="text-caption text-heading font-semibold tracking-widest uppercase">
@@ -32,7 +34,7 @@ export default function PublicError({
         </p>
       ) : null}
 
-      <Button onClick={reset} className="mt-8">
+      <Button onClick={retry} className="mt-8">
         <RefreshCw aria-hidden className="size-4" />
         Try again
       </Button>

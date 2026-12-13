@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import { WISH_MAX_LENGTH } from "../schemas";
+import { reach } from "@/lib/reach";
 
 /** The family's own palette, read from the tokens so the burst matches. */
 const CONFETTI_TOKENS = [
@@ -100,7 +101,7 @@ export function WishDialog({
     setSending(true);
     setRefused(null);
     const asked = opening.current;
-    const outcome = await sendWish(target.id, message);
+    const outcome = await reach(sendWish(target.id, message));
     if (opening.current !== asked) {
       if (outcome.ok || outcome.alreadyWished) onSent(target);
       toast({

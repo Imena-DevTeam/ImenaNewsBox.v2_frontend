@@ -29,6 +29,7 @@ import {
 import { DeviceList } from "./DeviceList";
 import { EmailConfirmation } from "./EmailConfirmation";
 import { ProfilePhoto } from "./ProfilePhoto";
+import { reach } from "@/lib/reach";
 
 interface ProfileViewProps {
   account: MyAccount;
@@ -100,7 +101,7 @@ function ProfileEditor({
       onClose();
       return;
     }
-    const outcome = await updateProfile(changes);
+    const outcome = await reach(updateProfile(changes));
     if (!outcome.ok) {
       setError("root", { message: outcome.message });
       return;

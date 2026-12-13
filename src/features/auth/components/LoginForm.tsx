@@ -6,13 +6,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { TextField } from "@/components/ui/TextField";
 import { ROUTES } from "@/constants/routes";
-import { NAME_PARAM, RETURN_PARAM } from "@/lib/session";
+import { NAME_PARAM, RETURN_PARAM, safeReturnPath } from "@/lib/session";
 import { beginMemberLogin } from "@/app/actions/session";
 import { userLoginSchema, type UserLoginValues } from "../schemas";
 import { AuthButton } from "./AuthButton";
 import { AuthSwitch } from "./AuthSwitch";
 import { GoogleButton } from "./GoogleButton";
 import { OrDivider } from "./OrDivider";
+import { reach } from "@/lib/reach";
 
 /**
  * The family's one login: a family name, then an emailed code.
@@ -43,14 +44,14 @@ export function LoginForm() {
   const onSubmit = handleSubmit(async (values) => {
     setFailed(null);
 
-    const outcome = await beginMemberLogin(values.name);
+    const outcome = await reach(beginMemberLogin(values.name));
     if (!outcome.ok) {
       setFailed(outcome.message);
       return;
     }
 
     const query = new URLSearchParams();
-    const next = params.get(RETURN_PARAM);
+    const next = safeReturnPath(params.get(RETURN_PARAM));
     if (next) query.set(RETURN_PARAM, next);
 
     const search = query.toString();

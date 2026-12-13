@@ -11,6 +11,7 @@ import { SetPasswordForm } from "@/features/auth/components/SetPasswordForm";
 import { NAME_PARAM } from "@/lib/session";
 import type { InvitationDetails } from "@/types/invitation";
 import { InviteRefused, type Refusal } from "./InviteRefused";
+import { UNREACHED } from "@/lib/reach";
 
 /**
  * The backend's invitation link, `/invitation#token=…`.
@@ -185,7 +186,13 @@ function MemberInvitation({ token, invitation, onInvalid }: InvitationProps) {
 /** An administrator's invitation, or their answered reset request. */
 function AdminInvitation({ token, invitation, onInvalid }: InvitationProps) {
   const send = async (password: string) => {
-    const outcome = await acceptInvitation(token, password);
+    /* Not through reach(): this refusal also says whether the link is
+       spent, and a call that never came back says nothing about that. */
+    const outcome = await acceptInvitation(token, password).catch(() => ({
+      ok: false as const,
+      invalid: false,
+      message: UNREACHED,
+    }));
     if (!outcome.ok && outcome.invalid) onInvalid();
     return outcome;
   };

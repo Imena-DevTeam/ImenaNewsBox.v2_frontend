@@ -9,6 +9,7 @@ import {
   isStudioPath,
   mayUseStudio,
   readSession,
+  safeReturnPath,
 } from "./session";
 import { editTokenData } from "./token-test-utils";
 
@@ -164,5 +165,42 @@ describe("the studio", () => {
     expect(mayUseStudio("social_media_manager")).toBe(true);
     expect(mayUseStudio("admin")).toBe(true);
     expect(mayUseStudio("member")).toBe(false);
+  });
+});
+
+describe("safeReturnPath", () => {
+  it("keeps a path on this site, with its query and fragment", () => {
+    expect(safeReturnPath("/admin/members?branch=hope#top")).toBe(
+      "/admin/members?branch=hope#top",
+    );
+  });
+
+  it.each([
+    ["//evil.com"],
+    ["/\\evil.com"],
+    ["/\t/evil.com"],
+    ["/\n/evil.com"],
+    ["/\r/evil.com"],
+    ["https://evil.com"],
+    ["javascript:alert(1)"],
+    ["evil.com"],
+    [""],
+  ])("refuses %j, which would leave the site", (value) => {
+    expect(safeReturnPath(value)).toBeNull();
+  });
+
+  it("refuses nothing at all", () => {
+    expect(safeReturnPath(null)).toBeNull();
+    expect(safeReturnPath(undefined)).toBeNull();
+  });
+
+  it("refuses the pages it is told to, however they are spelt", () => {
+    expect(safeReturnPath("/login", ["/login"])).toBeNull();
+    expect(safeReturnPath("/./login?x=1", ["/login"])).toBeNull();
+    expect(safeReturnPath("/login-help", ["/login"])).toBe("/login-help");
+  });
+
+  it("returns the parsed path, not the raw text", () => {
+    expect(safeReturnPath("/a/../dashboard")).toBe("/dashboard");
   });
 });

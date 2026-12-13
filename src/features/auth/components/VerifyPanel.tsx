@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { VerifyForm } from "@/features/auth/components/VerifyForm";
 import { ROUTES } from "@/constants/routes";
-import { RETURN_PARAM } from "@/lib/session";
+import { RETURN_PARAM, safeReturnPath } from "@/lib/session";
 
 /**
  * Reads the address and the destination out of the query string.
@@ -26,13 +26,9 @@ export function VerifyPanel() {
   const params = useSearchParams();
   const email = params.get("email") ?? undefined;
 
-  /* Only ever a path on this site: a query string is not somewhere to be
-     sent, so anything that is not a plain absolute path is dropped. */
-  const requested = params.get(RETURN_PARAM) ?? "";
-  const returnTo =
-    requested.startsWith("/") && !requested.startsWith("//")
-      ? requested
-      : undefined;
+  /* Only ever a path on this site (lib/session.ts says why a string check
+     is not enough). */
+  const returnTo = safeReturnPath(params.get(RETURN_PARAM)) ?? undefined;
 
   /* Which login sent you here, so "back" returns to the door you came
      through. Cosmetic: a social media manager comes through the member login,

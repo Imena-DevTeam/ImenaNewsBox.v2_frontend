@@ -262,7 +262,11 @@ describe("middleware, a signed-in device at the login", () => {
       "https://evil.example",
       /* A browser reads a backslash as a slash, so this is //evil.example. */
       String.raw`/\evil.example`,
+      /* The parser drops tabs and newlines, so these are //evil.example. */
+      "/\t/evil.example",
+      "/\n/evil.example",
       "/login",
+      "/./login",
     ]) {
       const response = await middleware(
         await request(

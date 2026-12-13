@@ -36,6 +36,7 @@ import {
 import { reading } from "../writing";
 import { PostPreview } from "./PostPreview";
 import { UploadDropzone } from "./UploadDropzone";
+import { reach } from "@/lib/reach";
 
 /** A published post, opened for correction. */
 export interface EditablePost {
@@ -225,7 +226,7 @@ export function PostEditor({
           setSaid({ ok: false, text: "A post needs a cover photograph." });
           return;
         }
-        const outcome = await publishPost(formOf(values, FIELDS));
+        const outcome = await reach(publishPost(formOf(values, FIELDS)));
         if (!outcome.ok) return refused(outcome.message, outcome.fields);
         /* No slug: the sample blog stored nothing, so the draft stays. */
         if (!outcome.slug) {
@@ -266,7 +267,7 @@ export function PostEditor({
       }
       if (changed.length > 0 && !(await trigger(changed))) return;
       const values = getValues();
-      const outcome = await savePost(post.id, formOf(values, changed));
+      const outcome = await reach(savePost(post.id, formOf(values, changed)));
       if (!outcome.ok) return refused(outcome.message, outcome.fields);
       reset(values);
       setCoverFile(null);
@@ -334,7 +335,7 @@ export function PostEditor({
     run(async () => {
       if (!post) return;
       setConfirming(false);
-      const outcome = await deletePost(post.id);
+      const outcome = await reach(deletePost(post.id));
       if (!outcome.ok) return refused(outcome.message);
       reset(getValues());
       toast({ message: `“${post.title}” was deleted.` });

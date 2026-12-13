@@ -7,13 +7,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { TextField } from "@/components/ui/TextField";
 import { ROUTES } from "@/constants/routes";
-import { NAME_PARAM, RETURN_PARAM } from "@/lib/session";
+import { NAME_PARAM, RETURN_PARAM, safeReturnPath } from "@/lib/session";
 import { beginAdminLogin } from "@/app/actions/session";
 import { adminLoginSchema, type AdminLoginValues } from "../schemas";
 import { AuthButton } from "./AuthButton";
 import { AuthSwitch } from "./AuthSwitch";
 import { GoogleButton } from "./GoogleButton";
 import { OrDivider } from "./OrDivider";
+import { reach } from "@/lib/reach";
 
 /**
  * Admin login: the family name, a password, then the same emailed code.
@@ -50,14 +51,12 @@ export function AdminLoginForm() {
   });
 
   /* Only ever a path on this site, checked again in VerifyPanel. */
-  const requested = params.get(RETURN_PARAM) ?? "";
-  const next =
-    requested.startsWith("/") && !requested.startsWith("//") ? requested : null;
+  const next = safeReturnPath(params.get(RETURN_PARAM));
 
   const onSubmit = handleSubmit(async (values) => {
     setFailed(null);
 
-    const outcome = await beginAdminLogin(values.name, values.password);
+    const outcome = await reach(beginAdminLogin(values.name, values.password));
     if (!outcome.ok) {
       setFailed(outcome.message);
       return;

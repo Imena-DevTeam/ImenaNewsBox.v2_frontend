@@ -2578,3 +2578,37 @@ needed it since. `pnpm add zustand` brings it back.
 them `lib/zod-mini.test.ts`, which fails if a file outside the server
 actions and `lib/env.ts` imports `"zod"`.
 `pnpm build` compiles. **All 30 Playwright tests pass.**
+
+---
+
+## 25. Failure handling, reviewed 13 Dec 2026
+
+A review of the whole frontend for bugs and for errors reaching the browser.
+**Nothing leaks:** the backend's 500 carries a generic message, production
+Next sends a digest in place of a server error, every message shown is the
+backend's own (it never echoes input) or a sentence written here, and there
+is no `console.*` and no raw HTML. What was wrong was how failures were
+handled.
+
+| Was                                                                                                                                                                                                                                  | Now                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **an open redirect**: `/login?next=/%09/evil.com` sent a signed-in device off the site (the parser drops the tab, leaving `//evil.com`), and `?next=/%5Cevil.com` survived a real login, because the client checks only refused `//` | `safeReturnPath()` in `lib/session.ts` parses the value as the browser will and keeps it only on this origin; the middleware and all three forms use it |
+| **a redirect loop**: access token expired and the backend unreachable, so the page sent the person to `/session-ended`, which could not reach it either and sent them back, until "too many redirects"                               | `getViewer()` throws a network `ApiError` when only the refresh token is left, so the error page shows                                                  |
+| the member layout's failures went past `(member)/error.tsx` (a boundary never catches its own layout) to Next's bare default page                                                                                                    | `app/error.tsx` catches them inside the root layout; `app/global-error.tsx` catches the root layout                                                     |
+| **Try again** called `reset()`, which renders again from what the browser has, so a server failure stayed failed                                                                                                                     | `useRetry()`: `router.refresh()` and `reset()` in one transition, in every boundary and on coming back online                                           |
+| a rejected server action (offline, a redeploy under an open tab, a body over the host's limit) left buttons on "Saving…", forms silent, and inside `startTransition` replaced the studio page and lost what was typed                | every call from the browser goes through `reach()` (`lib/reach.ts`), which turns a rejection into one more `{ ok: false, message }`                     |
+| the documents board's and viewer's dates had no time zone, so the server (UTC) and a phone (UTC+2) could disagree, and the page failed to hydrate                                                                                    | `timeZone: "UTC"`, like every other date                                                                                                                |
+| `X-Powered-By: Next.js` on every answer                                                                                                                                                                                              | `poweredByHeader: false`                                                                                                                                |
+
+`reach()` refuses, at compile time, an action whose refusal says more than a
+message: the invitation's says whether the link is spent, and a made-up one
+could not, so `InvitationFlow` catches its own.
+
+**Also found, and fixed in their own PRs:** CI's `e2e` failed on #36–#38
+because `tests/studio.spec.ts` matched "Draft on this device" twice (the
+label and the archive's count); `e2e-backend` reached the backend, read the
+code from Mailpit and signed in, then expected `/admin` where every
+administrator lands on `/dashboard`.
+
+**Gate:** typecheck, lint and format clean. **636 tests over 79 files.**
+`pnpm build` compiles.
