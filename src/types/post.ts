@@ -39,10 +39,11 @@ export interface BlogPost {
   author: PostAuthor | null;
   /** Known only with the body, which a list does not carry. */
   readMinutes: number | null;
-  /** Sample counts, in fixture mode only. Likes and comments have no
-      endpoint: a reader's own are kept on their device. */
-  likes: number | null;
-  comments: number | null;
+  /** How many members like it and have commented on it. */
+  likes: number;
+  comments: number;
+  /** Whether the reader likes it. */
+  likedByMe: boolean;
 }
 
 /* ------------------------------------------------------------------ */

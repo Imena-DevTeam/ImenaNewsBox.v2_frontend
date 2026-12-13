@@ -20,8 +20,9 @@ const post = (slug: string, category: string | null): BlogPost => ({
   cover: null,
   author: null,
   readMinutes: null,
-  likes: null,
-  comments: null,
+  likes: 0,
+  comments: 0,
+  likedByMe: false,
 });
 
 const POSTS = [
@@ -47,9 +48,10 @@ describe("BlogFeed", () => {
     expect(screen.getAllByRole("article")).toHaveLength(4);
   });
 
-  it("shows no counts the blog does not have", () => {
+  it("shows every story's likes and comments", () => {
     render(<BlogFeed posts={POSTS} />);
-    expect(screen.queryByText("0")).toBeNull();
+    expect(screen.getAllByText(/likes$/)).toHaveLength(POSTS.length);
+    expect(screen.getAllByText(/comments$/)).toHaveLength(POSTS.length);
     expect(screen.getAllByText("March 14, 2026")).toHaveLength(4);
   });
 

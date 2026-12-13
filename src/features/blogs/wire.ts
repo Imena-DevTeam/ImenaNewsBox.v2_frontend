@@ -99,8 +99,9 @@ export function postFromSummary(post: PostSummary): BlogPost | null {
     cover: coverFrom(post.image),
     author: authorFrom(post.author),
     readMinutes: null,
-    likes: null,
-    comments: null,
+    likes: post.like_count ?? 0,
+    comments: post.comment_count ?? 0,
+    likedByMe: post.liked_by_me ?? false,
   };
 }
 

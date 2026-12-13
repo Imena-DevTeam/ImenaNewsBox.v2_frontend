@@ -72,6 +72,12 @@ export const ENDPOINTS = {
     /** Read by slug; written by Sanity id, which never changes. */
     bySlug: (slug: string) => `/posts/${id(slug)}`,
     byId: (postId: string) => `/posts/${id(postId)}`,
+    like: (postId: string) => `/posts/${id(postId)}/like`,
+  },
+
+  comments: {
+    list: "/comments",
+    one: (commentId: string) => `/comments/${id(commentId)}`,
   },
 
   resources: {

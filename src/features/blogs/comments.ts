@@ -1,41 +1,58 @@
 /* zod/mini: these schemas reach the browser, and the full zod does not
    tree-shake. See features/auth/schemas.ts. */
 import * as z from "zod/mini";
+import type { CommentRead } from "@/types/wire";
 
+/** One comment under a story, as the page shows it. */
 export interface BlogComment {
   id: string;
+  /** Who wrote it: what decides who may change or delete it. */
+  authorId: string;
   author: string;
   subfamily?: string;
+  photo?: string;
   /** ISO. */
   postedAt: string;
+  /** Its words were changed after it was posted. */
+  edited: boolean;
   body: string;
 }
+
+/** The backend's limit (`COMMENT_MAX_LENGTH`). */
+export const COMMENT_MAX_LENGTH = 2000;
 
 export const commentSchema = z.object({
   body: z
     .string()
     .check(
       z.trim(),
-      z.minLength(2, "Write a few words first"),
-      z.maxLength(1000, "Keep it under 1,000 characters"),
+      z.minLength(1, "Write a few words first"),
+      z.maxLength(COMMENT_MAX_LENGTH, "Keep it under 2,000 characters"),
     ),
 });
 
-/** Where this device keeps the comments written on it, per story. */
-export function commentsKey(slug: string): string {
-  return `imena.blog.comments.${slug}`;
+/** HOPE, LIGHT and WIHOGORA, as the pages write them. */
+function branch(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
-export function parseComments(raw: string): BlogComment[] {
-  try {
-    const value: unknown = JSON.parse(raw);
-    return Array.isArray(value) ? (value as BlogComment[]) : [];
-  } catch {
-    return [];
-  }
+export function commentFromRead(comment: CommentRead): BlogComment {
+  return {
+    id: comment.id,
+    authorId: comment.author.id,
+    author: comment.author.display_name,
+    subfamily: branch(comment.author.sub_family.name),
+    photo: comment.author.photo_url ?? undefined,
+    postedAt: comment.created_at,
+    /* A save a moment after posting is the same comment; only a change
+       worth saying so about is "edited". */
+    edited:
+      Date.parse(comment.updated_at) - Date.parse(comment.created_at) > 1000,
+    body: comment.body,
+  };
 }
 
-const POOL: Omit<BlogComment, "id" | "postedAt">[] = [
+const POOL: Pick<BlogComment, "author" | "subfamily" | "body">[] = [
   {
     author: "Muheto",
     subfamily: "Wihogora",
@@ -59,10 +76,9 @@ const POOL: Omit<BlogComment, "id" | "postedAt">[] = [
 ];
 
 /**
- * Sample comments, the same for a story on every visit: two or three from
- * the pool, chosen by the slug so different stories read differently.
- *
- * TODO: the blog service, once comments have an endpoint.
+ * Sample comments, for fixture mode (no backend): the same for a story on
+ * every visit, two or three from the pool, chosen by the slug so different
+ * stories read differently.
  */
 export function sampleComments(slug: string): BlogComment[] {
   const seed = [...slug].reduce((n, c) => n + c.charCodeAt(0), 0);
@@ -72,7 +88,9 @@ export function sampleComments(slug: string): BlogComment[] {
     return {
       ...pick,
       id: `${slug}-sample-${i}`,
+      authorId: `sample-${(seed + i) % POOL.length}`,
       postedAt: new Date(Date.UTC(2026, 4, 2 + i * 3, 9)).toISOString(),
+      edited: false,
     };
   });
 }

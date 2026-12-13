@@ -681,6 +681,7 @@ export interface paths {
     /**
      * List Posts
      * @description Published posts, newest first, without their body. `category` keeps one category's.
+     *     Each carries its like and comment counts, and whether you like it.
      */
     get: operations["list_posts_api_v1_posts_get"];
     put?: never;
@@ -770,7 +771,8 @@ export interface paths {
     };
     /**
      * Get Post
-     * @description One published post, with its body, by its slug.
+     * @description One published post, with its body, by its slug, its like and comment counts, and
+     *     whether you like it.
      */
     get: operations["get_post_api_v1_posts__slug__get"];
     put?: never;
@@ -793,7 +795,7 @@ export interface paths {
     post?: never;
     /**
      * Delete Post
-     * @description Social media managers and admins: delete any post.
+     * @description Social media managers and admins: delete any post, with its comments and likes.
      */
     delete: operations["delete_post_api_v1_posts__post_id__delete"];
     options?: never;
@@ -804,6 +806,78 @@ export interface paths {
      *     Its author stays the original writer.
      */
     patch: operations["update_post_api_v1_posts__post_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/posts/{post_id}/like": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Like Post
+     * @description Like a published post. Liking it again changes nothing.
+     */
+    put: operations["like_post_api_v1_posts__post_id__like_put"];
+    post?: never;
+    /**
+     * Unlike Post
+     * @description Take your like back. Doing it when you don't like the post changes nothing.
+     */
+    delete: operations["unlike_post_api_v1_posts__post_id__like_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Comments
+     * @description A post's comments (`post_id`: its Sanity ID), oldest first.
+     */
+    get: operations["list_comments_api_v1_comments_get"];
+    put?: never;
+    /**
+     * Add Comment
+     * @description Comment on a published post, as yourself.
+     */
+    post: operations["add_comment_api_v1_comments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/comments/{comment_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Comment
+     * @description Delete a comment you wrote. Social media managers and admins can delete any.
+     */
+    delete: operations["delete_comment_api_v1_comments__comment_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Update Comment
+     * @description Change the words of a comment you wrote. Only its author can, not admins.
+     */
+    patch: operations["update_comment_api_v1_comments__comment_id__patch"];
     trace?: never;
   };
   "/api/v1/resources": {
@@ -1014,6 +1088,47 @@ export interface components {
        */
       resend_after: number;
     };
+    /** CommentCreate */
+    CommentCreate: {
+      /**
+       * Post Id
+       * @description The post's Sanity ID (`id` in the posts API).
+       */
+      post_id: string;
+      /** Body */
+      body: string;
+    };
+    /**
+     * CommentRead
+     * @description A comment and its author as every member sees them.
+     */
+    CommentRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Post Id */
+      post_id: string;
+      author: components["schemas"]["UserPublicRead"];
+      /** Body */
+      body: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** CommentUpdate */
+    CommentUpdate: {
+      /** Body */
+      body: string;
+    };
     /** EmailConfirm */
     EmailConfirm: {
       /** Code */
@@ -1077,6 +1192,16 @@ export interface components {
        */
       needs_password: boolean;
     };
+    /**
+     * LikeState
+     * @description A post's likes after liking or unliking it.
+     */
+    LikeState: {
+      /** Like Count */
+      like_count: number;
+      /** Liked By Me */
+      liked_by_me: boolean;
+    };
     /** LinkMark */
     LinkMark: {
       /**
@@ -1105,6 +1230,17 @@ export interface components {
       month: number;
       /** Day */
       day: number;
+    };
+    /** Page[CommentRead] */
+    Page_CommentRead_: {
+      /** Items */
+      items: components["schemas"]["CommentRead"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Limit */
+      limit: number;
     };
     /** Page[PostSummary] */
     Page_PostSummary_: {
@@ -1246,6 +1382,24 @@ export interface components {
       image?: components["schemas"]["PostImage"] | null;
       author?: components["schemas"]["PostAuthor"] | null;
       /**
+       * Like Count
+       * @description How many members like it.
+       * @default 0
+       */
+      like_count: number;
+      /**
+       * Comment Count
+       * @description How many comments it has.
+       * @default 0
+       */
+      comment_count: number;
+      /**
+       * Liked By Me
+       * @description Whether you like it.
+       * @default false
+       */
+      liked_by_me: boolean;
+      /**
        * Body
        * @description Portable Text blocks, as Sanity stores them.
        */
@@ -1274,6 +1428,24 @@ export interface components {
       published_at?: string | null;
       image?: components["schemas"]["PostImage"] | null;
       author?: components["schemas"]["PostAuthor"] | null;
+      /**
+       * Like Count
+       * @description How many members like it.
+       * @default 0
+       */
+      like_count: number;
+      /**
+       * Comment Count
+       * @description How many comments it has.
+       * @default 0
+       */
+      comment_count: number;
+      /**
+       * Liked By Me
+       * @description Whether you like it.
+       * @default false
+       */
+      liked_by_me: boolean;
     };
     /**
      * PostUpdate
@@ -3083,6 +3255,201 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PostRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  like_post_api_v1_posts__post_id__like_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LikeState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unlike_post_api_v1_posts__post_id__like_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LikeState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_comments_api_v1_comments_get: {
+    parameters: {
+      query: {
+        /** @description 1-based page number. */
+        page?: number;
+        /** @description At most 100. */
+        limit?: number;
+        /** @description The post's Sanity ID: its comments, oldest first. */
+        post_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_CommentRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_comment_api_v1_comments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommentCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_comment_api_v1_comments__comment_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        comment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_comment_api_v1_comments__comment_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        comment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommentUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentRead"];
         };
       };
       /** @description Validation Error */
