@@ -116,15 +116,20 @@ jobs:
 
       - uses: astral-sh/setup-uv@v5
         with:
-          working-directory: backend
           enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+          # The backend is still running when the job ends, and pruning the
+          # cache under it fails the job after the tests have passed.
+          prune-cache: false
       - name: Start the backend
         working-directory: backend
         run: |
           uv sync --locked
           uv run alembic upgrade head
           uv run python scripts/seed_admin.py
-          nohup uv run fastapi run src/app/main.py --port 8000 > "$RUNNER_TEMP/backend.log" 2>&1 &
+          # From the virtualenv, not `uv run`, so no uv process outlives
+          # this step holding the cache.
+          nohup .venv/bin/fastapi run src/app/main.py --port 8000 > "$RUNNER_TEMP/backend.log" 2>&1 &
           for _ in $(seq 60); do
             curl -sf http://127.0.0.1:8000/health && exit 0
             sleep 1
