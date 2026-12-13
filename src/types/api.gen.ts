@@ -880,6 +880,119 @@ export interface paths {
     patch: operations["update_comment_api_v1_comments__comment_id__patch"];
     trace?: never;
   };
+  "/api/v1/albums": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Albums
+     * @description Albums by the day they're of, newest first; undated ones after. Each with its cover
+     *     and how many photos it holds, but not the photos themselves.
+     */
+    get: operations["list_albums_api_v1_albums_get"];
+    put?: never;
+    /**
+     * Create Album
+     * @description Social media managers and admins: a new, empty album. Its slug is made from the
+     *     title and never changes.
+     */
+    post: operations["create_album_api_v1_albums_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/albums/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Album
+     * @description One album and its photos, in the order they were added, by its slug.
+     */
+    get: operations["get_album_api_v1_albums__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/albums/{album_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Album
+     * @description Social media managers and admins: delete an album and every photo in it.
+     */
+    delete: operations["delete_album_api_v1_albums__album_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Update Album
+     * @description Social media managers and admins: change any album; send only what changes.
+     */
+    patch: operations["update_album_api_v1_albums__album_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/albums/{album_id}/photos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add Photo
+     * @description Social media managers and admins: add one photo to the end of an album (multipart
+     *     field `image`: JPEG, PNG, WebP or HEIC, at most 5 MB). It's stored as a JPEG of at most
+     *     2048px a side; the answer says the size it was stored at.
+     */
+    post: operations["add_photo_api_v1_albums__album_id__photos_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/albums/{album_id}/photos/{photo_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove Photo
+     * @description Social media managers and admins: take a photo out of an album. If it was the cover,
+     *     the album's first photo is its cover again.
+     */
+    delete: operations["remove_photo_api_v1_albums__album_id__photos__photo_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/resources": {
     parameters: {
       query?: never;
@@ -1005,6 +1118,128 @@ export interface components {
        */
       expires_in: number;
     };
+    /** AlbumCreate */
+    AlbumCreate: {
+      /** Title */
+      title: string;
+      /** Place */
+      place?: string | null;
+      /** Taken On */
+      taken_on?: string | null;
+      /** Description */
+      description?: string | null;
+    };
+    /**
+     * AlbumPhotoRead
+     * @description One photograph: a public URL and the size it was stored at.
+     */
+    AlbumPhotoRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Url */
+      url: string;
+      /** Width */
+      width: number;
+      /** Height */
+      height: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** AlbumRead */
+    AlbumRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /** Place */
+      place: string | null;
+      /** Taken On */
+      taken_on: string | null;
+      /** Description */
+      description: string | null;
+      /** @description The chosen cover, or else the first photo; null when it has none. */
+      cover: components["schemas"]["AlbumPhotoRead"] | null;
+      /** Photo Count */
+      photo_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /**
+       * Photos
+       * @description In the order they were added.
+       */
+      photos: components["schemas"]["AlbumPhotoRead"][];
+    };
+    /**
+     * AlbumSummary
+     * @description An album in the list: its card, without its photos.
+     */
+    AlbumSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /** Place */
+      place: string | null;
+      /** Taken On */
+      taken_on: string | null;
+      /** Description */
+      description: string | null;
+      /** @description The chosen cover, or else the first photo; null when it has none. */
+      cover: components["schemas"]["AlbumPhotoRead"] | null;
+      /** Photo Count */
+      photo_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
+     * AlbumUpdate
+     * @description Send only what changes. Null clears `place`, `taken_on` and `description`, and sets
+     *     the cover back to the first photo. The slug never changes, so links keep working.
+     */
+    AlbumUpdate: {
+      /** Title */
+      title?: string | null;
+      /** Place */
+      place?: string | null;
+      /** Taken On */
+      taken_on?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Cover Photo Id */
+      cover_photo_id?: string | null;
+    };
     /**
      * AuthorLink
      * @description `author_id`: a Sanity author's ID (from `GET /posts/authors`), or null to unlink.
@@ -1054,6 +1289,11 @@ export interface components {
       listItem?: ("bullet" | "number") | null;
       /** Level */
       level?: number | null;
+    };
+    /** Body_add_photo_api_v1_albums__album_id__photos_post */
+    Body_add_photo_api_v1_albums__album_id__photos_post: {
+      /** Image */
+      image: string;
     };
     /** Body_replace_file_api_v1_resources__resource_id__file_put */
     Body_replace_file_api_v1_resources__resource_id__file_put: {
@@ -1230,6 +1470,17 @@ export interface components {
       month: number;
       /** Day */
       day: number;
+    };
+    /** Page[AlbumSummary] */
+    Page_AlbumSummary_: {
+      /** Items */
+      items: components["schemas"]["AlbumSummary"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Limit */
+      limit: number;
     };
     /** Page[CommentRead] */
     Page_CommentRead_: {
@@ -3451,6 +3702,233 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["CommentRead"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_albums_api_v1_albums_get: {
+    parameters: {
+      query?: {
+        /** @description 1-based page number. */
+        page?: number;
+        /** @description At most 100. */
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_AlbumSummary_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_album_api_v1_albums_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlbumCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlbumRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_album_api_v1_albums__slug__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlbumRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_album_api_v1_albums__album_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        album_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_album_api_v1_albums__album_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        album_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlbumUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlbumRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_photo_api_v1_albums__album_id__photos_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        album_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_add_photo_api_v1_albums__album_id__photos_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlbumPhotoRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_photo_api_v1_albums__album_id__photos__photo_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        album_id: string;
+        photo_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

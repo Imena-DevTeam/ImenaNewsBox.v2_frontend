@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { samplePosts } from "@/features/blogs/data";
+import { FEATURED_ALBUMS } from "@/features/gallery/data";
 import { sampleDirectory } from "@/features/members/data";
 import { searchCommands as commandsFor } from "@/features/search/commands";
 import type { Role } from "@/lib/session";
 
 const searchCommands = (role: Role) =>
-  commandsFor(role, sampleDirectory(), samplePosts());
+  commandsFor(role, sampleDirectory(), samplePosts(), FEATURED_ALBUMS);
 import { CommandPalette, openSearch } from "./CommandPalette";
 
 const push = vi.fn();

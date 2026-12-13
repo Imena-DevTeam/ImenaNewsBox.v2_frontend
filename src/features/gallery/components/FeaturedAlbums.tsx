@@ -4,7 +4,7 @@ import { ArrowRight, Images } from "lucide-react";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { TransitionLink } from "@/components/ui/TransitionLink";
 import { ROUTES } from "@/constants/routes";
-import { FEATURED_ALBUMS } from "../data";
+import type { ShownAlbum } from "../data";
 import { SunOrnament } from "@/components/ui/Ornaments";
 
 /**
@@ -13,8 +13,8 @@ import { SunOrnament } from "@/components/ui/Ornaments";
  * link — the arrow is where the design puts the affordance, but a target
  * the size of a card is easier to hit than a 34px circle.
  */
-export function FeaturedAlbums() {
-  if (FEATURED_ALBUMS.length === 0) {
+export function FeaturedAlbums({ albums }: { albums: ShownAlbum[] }) {
+  if (albums.length === 0) {
     return (
       <section aria-labelledby="featured-albums">
         <SectionHeading id="featured-albums" after={<SunOrnament />}>
@@ -35,7 +35,7 @@ export function FeaturedAlbums() {
       </SectionHeading>
 
       <ul className="reveal-stagger mt-11 grid gap-x-5 gap-y-13 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURED_ALBUMS.map((album) => (
+        {albums.map((album) => (
           <li key={album.slug}>
             <article className="rounded-field aspect-gallery-album shadow-member group relative overflow-hidden">
               <Image
@@ -58,8 +58,8 @@ export function FeaturedAlbums() {
                 className="focus-visible:outline-brand absolute inset-0"
               >
                 <span className="sr-only">
-                  Open the {album.title} album, {album.photos.length}{" "}
-                  photographs
+                  Open the {album.title} album, {album.photoCount}{" "}
+                  {album.photoCount === 1 ? "photograph" : "photographs"}
                 </span>
                 <span
                   aria-hidden

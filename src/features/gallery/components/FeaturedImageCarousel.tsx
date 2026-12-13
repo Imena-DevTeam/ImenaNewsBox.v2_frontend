@@ -7,13 +7,11 @@ import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useDocumentVisible } from "@/hooks/useDocumentVisible";
-import { FEATURED_IMAGES } from "../data";
+import type { ShownAlbum } from "../data";
 import { Lightbox } from "./Lightbox";
 
 /* The five places on the stage, from the far left to the far right. */
 const POSITIONS = [-2, -1, 0, 1, 2] as const;
-
-const COUNT = FEATURED_IMAGES.length;
 
 /* How far a drag must travel, and how much of it the stage follows. */
 const SWIPE_THRESHOLD_PX = 60;
@@ -37,7 +35,8 @@ const CLICK_SLOP_PX = 6;
  * springs back from, and the arrow keys. The photograph in the middle opens
  * the lightbox.
  */
-export function FeaturedImageCarousel() {
+export function FeaturedImageCarousel({ albums }: { albums: ShownAlbum[] }) {
+  const COUNT = albums.length;
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -57,10 +56,17 @@ export function FeaturedImageCarousel() {
     setIndex((current) => (current + by + COUNT * 2) % COUNT);
 
   const imageAt = (offset: number) =>
-    FEATURED_IMAGES[(index + offset + COUNT * 2) % COUNT];
+    albums[(index + offset + COUNT * 2) % COUNT];
 
   const centre = imageAt(0);
   if (!centre) return null;
+
+  /* With fewer albums than places, the stage only fills the places it has
+     albums for; otherwise the same photograph would sit in two of them. */
+  const fits = (offset: number) =>
+    offset >= -Math.floor((COUNT - 1) / 2) &&
+    offset <= Math.ceil((COUNT - 1) / 2);
+  const several = COUNT > 1;
 
   /* A click that ended a drag is not a click. */
   const guarded = (action: () => void) => () => {
@@ -155,7 +161,7 @@ export function FeaturedImageCarousel() {
                 >
                   {/* Every cover is stacked here so a change of slide is a
                       cross-fade with a little depth, not a cut. */}
-                  {FEATURED_IMAGES.map((item, itemIndex) => {
+                  {albums.map((item, itemIndex) => {
                     const active = item.slug === centre.slug;
                     return (
                       <span
@@ -195,6 +201,8 @@ export function FeaturedImageCarousel() {
               );
             }
 
+            if (!fits(offset)) return <span key={offset} aria-hidden />;
+
             const outer = Math.abs(offset) === 2;
             const left = offset < 0;
 
@@ -231,20 +239,23 @@ export function FeaturedImageCarousel() {
 
         {/* Frosted chevrons: there on touch screens, arriving with the
             pointer elsewhere. */}
-        {[
-          {
-            by: -1,
-            label: "Previous photograph",
-            Icon: ChevronLeft,
-            side: "left-2 md:-left-5",
-          },
-          {
-            by: 1,
-            label: "Next photograph",
-            Icon: ChevronRight,
-            side: "right-2 md:-right-5",
-          },
-        ].map(({ by, label, Icon, side }) => (
+        {(several
+          ? [
+              {
+                by: -1,
+                label: "Previous photograph",
+                Icon: ChevronLeft,
+                side: "left-2 md:-left-5",
+              },
+              {
+                by: 1,
+                label: "Next photograph",
+                Icon: ChevronRight,
+                side: "right-2 md:-right-5",
+              },
+            ]
+          : []
+        ).map(({ by, label, Icon, side }) => (
           <button
             key={label}
             type="button"
@@ -263,7 +274,7 @@ export function FeaturedImageCarousel() {
 
       {/* The clock. Its animation ending advances the stage; keyed on the
           slide so every slide starts its own five seconds. */}
-      {reducedMotion ? null : (
+      {reducedMotion || !several ? null : (
         <div
           aria-hidden
           className="bg-member-border mx-auto mt-6 h-0.75 w-full max-w-60 overflow-hidden rounded-full"
@@ -292,38 +303,40 @@ export function FeaturedImageCarousel() {
         {centre.title}
       </p>
 
-      <ul
-        className="mt-5 flex flex-wrap justify-center gap-2"
-        aria-label="All featured photographs"
-      >
-        {FEATURED_IMAGES.map((item, itemIndex) => (
-          <li key={item.slug}>
-            <button
-              type="button"
-              onClick={() => setIndex(itemIndex)}
-              aria-label={`Show ${item.title}`}
-              aria-current={itemIndex === index}
-              className={cn(
-                "focus-visible:outline-brand relative block size-12 overflow-hidden rounded-md transition-[opacity,box-shadow,transform] duration-200 hover:-translate-y-0.5",
-                itemIndex === index
-                  ? "ring-member-accent ring-2 ring-offset-2"
-                  : "opacity-60 hover:opacity-100",
-              )}
-            >
-              <Image
-                src={item.image}
-                alt=""
-                fill
-                sizes="48px"
-                className="object-cover"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {several ? (
+        <ul
+          className="mt-5 flex flex-wrap justify-center gap-2"
+          aria-label="All featured photographs"
+        >
+          {albums.map((item, itemIndex) => (
+            <li key={item.slug}>
+              <button
+                type="button"
+                onClick={() => setIndex(itemIndex)}
+                aria-label={`Show ${item.title}`}
+                aria-current={itemIndex === index}
+                className={cn(
+                  "focus-visible:outline-brand relative block size-12 overflow-hidden rounded-md transition-[opacity,box-shadow,transform] duration-200 hover:-translate-y-0.5",
+                  itemIndex === index
+                    ? "ring-member-accent ring-2 ring-offset-2"
+                    : "opacity-60 hover:opacity-100",
+                )}
+              >
+                <Image
+                  src={item.image}
+                  alt=""
+                  fill
+                  sizes="48px"
+                  className="object-cover"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <Lightbox
-        photos={FEATURED_IMAGES}
+        photos={albums}
         index={index}
         open={lightboxOpen}
         onIndex={setIndex}

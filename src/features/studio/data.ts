@@ -1,26 +1,25 @@
 import { ROUTES } from "@/constants/routes";
-import { FEATURED_ALBUMS } from "@/features/gallery/data";
+import type { Album } from "@/features/gallery/data";
 import type { ActivityEntry, AttentionItem } from "@/features/admin/data";
 import type { BlogPost } from "@/types/post";
 
 /**
  * What is waiting for the social media manager, worked out from the
- * content itself rather than stored anywhere.
- *
- * Only albums, which are still the sample gallery. Drafts are on the
- * device, so the server cannot list them; the overview's first band shows
- * them instead.
+ * content itself rather than stored anywhere: albums with no photographs,
+ * which the members' gallery leaves out until they have one. Drafts are on
+ * the device, so the server cannot list them; the overview's first band
+ * shows them instead.
  */
-export function studioAttention(): AttentionItem[] {
-  return FEATURED_ALBUMS.filter((album) => album.photos.length === 0).map(
-    (album) => ({
+export function studioAttention(albums: Album[]): AttentionItem[] {
+  return albums
+    .filter((album) => album.photoCount === 0)
+    .map((album) => ({
       id: `album-${album.slug}`,
       label: album.title,
       reason: "Album has no photographs",
       href: `${ROUTES.STUDIO_ALBUMS}?album=${album.slug}`,
       action: "Add photographs",
-    }),
-  );
+    }));
 }
 
 /** How many recent posts the overview lists. */

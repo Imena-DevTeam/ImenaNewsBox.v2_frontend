@@ -24,25 +24,22 @@ export interface PhotoChanges {
 }
 
 /**
- * One album, open for correction — its details **and its photographs**.
- *
- * It could only rename an album until 11 Nov 2026: the title, the place, the
- * date and the description. The photographs were untouchable, so the only
- * way to put a photograph into an album was to create another album, and the
- * studio's own attention queue said "Album has no photographs → Add
- * photographs" and linked here, where she could not.
- *
- * Nothing saves. Both halves report what they would do and stop.
+ * One album, open for correction — its details **and its photographs**:
+ * remove some, choose the cover, add more. The board saves them
+ * (`AlbumsBoard`), a step at a time, and `progress` says how far it is.
  */
 export function AlbumPanel({
   open,
   album,
+  progress,
   onSave,
   onClose,
 }: {
   open: boolean;
   album: Album | null;
-  onSave: (values: AlbumValues, photos: PhotoChanges) => void;
+  /** How the save is going, while it goes. */
+  progress?: string;
+  onSave: (values: AlbumValues, photos: PhotoChanges) => Promise<void>;
   onClose: () => void;
 }) {
   const ref = useModalDialog(open);
@@ -58,6 +55,7 @@ export function AlbumPanel({
         <AlbumFields
           key={album.slug}
           album={album}
+          progress={progress}
           onSave={onSave}
           onClose={onClose}
         />
@@ -68,19 +66,21 @@ export function AlbumPanel({
 
 function AlbumFields({
   album,
+  progress,
   onSave,
   onClose,
 }: {
   album: Album;
-  onSave: (values: AlbumValues, photos: PhotoChanges) => void;
+  progress?: string;
+  onSave: (values: AlbumValues, photos: PhotoChanges) => Promise<void>;
   onClose: () => void;
 }) {
   const [kept, setKept] = useState<AlbumPhoto[]>(album.photos);
   const [added, setAdded] = useState<File[]>([]);
-  /* The cover is one of the album's own photographs, found by matching the
-     image it already shows. */
+  /* The cover is one of the album's own photographs; without a chosen one
+     it is the first. */
   const [coverAt, setCoverAt] = useState(() => {
-    const at = album.photos.findIndex((photo) => photo.image === album.image);
+    const at = album.photos.findIndex((photo) => photo.id === album.coverId);
     return at === -1 ? 0 : at;
   });
 
@@ -93,7 +93,7 @@ function AlbumFields({
     defaultValues: {
       title: album.title,
       place: album.location,
-      takenOn: album.date,
+      takenOn: album.takenOn,
       description: album.event,
     },
   });
@@ -156,7 +156,7 @@ function AlbumFields({
           <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
             {kept.map((photo, index) => (
               <li
-                key={photo.alt + index}
+                key={photo.id}
                 /* The cover carries in from the card that was clicked, where
                    the browser supports it: AlbumsBoard hands this name over
                    on the frame before the panel opens. Only the cover claims
@@ -226,11 +226,25 @@ function AlbumFields({
       </section>
 
       <div className="mt-7 flex flex-wrap justify-end gap-3">
-        <Button variant="outline" size="sm" type="button" onClick={onClose}>
+        {isSubmitting && progress ? (
+          <p
+            role="status"
+            className="text-body-sm text-muted mr-auto self-center"
+          >
+            {progress}
+          </p>
+        ) : null}
+        <Button
+          variant="outline"
+          size="sm"
+          type="button"
+          onClick={onClose}
+          disabled={isSubmitting}
+        >
           Cancel
         </Button>
         <Button variant="brand" size="sm" type="submit" disabled={isSubmitting}>
-          Save changes
+          {isSubmitting ? "Saving…" : "Save changes"}
         </Button>
       </div>
     </form>

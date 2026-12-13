@@ -2663,3 +2663,26 @@ keeps its samples and stores nothing.
 
 **A comment the server could not load** leaves the story readable: the
 comments say they could not be loaded, rather than the page failing.
+
+### Albums
+
+| What               | Now                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| one `Album` type   | `features/gallery/data.ts`; `types/album.ts`, unused since §20, is gone. `features/gallery/wire.ts` builds it from the backend's albums    |
+| the gallery        | `/gallery` and `/gallery/[album]` read `_lib/albums.ts`; only albums with a photograph show, and an unreachable backend is said, not empty |
+| the studio         | `/studio/albums` lists every album, the empty ones marked; **Edit** asks for the album's photographs (`openAlbum`), then opens the panel   |
+| saving             | the details, the photographs taken out, those added (one request each, counted in), then the cover; the toast says what did not go in      |
+| a new album        | `AlbumForm` makes the album, sends its photographs one at a time, then chooses the cover; with failures it stays and names them            |
+| big photographs    | `features/studio/photos.ts`: over 4 MB, a JPEG, PNG or WebP is redrawn in the browser at most 2048px a side, the size the backend keeps    |
+| deleting           | asks first: nothing brings an album back                                                                                                   |
+| also on the albums | the search palette, the studio's counts and its attention queue (empty albums), all from the same loader                                   |
+
+**One photograph per request.** Uploads go through this site's server, and
+on Vercel a request carries at most 4.5 MB (§23 Risks). Sending photos
+straight to Cloudinary would lift that, at the price of a second way into
+storage; the backend's decision 80 leaves it until 4 MB proves too small.
+
+**Moments stay samples.** The video reels on `/gallery` have no backend.
+
+**Gate:** typecheck, lint and format clean. **711 tests over 87 files.**
+`pnpm build` compiles; `/gallery` 237 kB first load, `/studio/albums` 276 kB.
