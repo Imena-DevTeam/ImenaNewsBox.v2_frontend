@@ -32,7 +32,17 @@ export function openSearch() {
  * listbox the input owns through aria-activedescendant, so arrow keys move
  * the selection while typing continues in the field.
  */
-export function CommandPalette({ commands }: { commands: Command[] }) {
+export function CommandPalette({
+  commands,
+  onOpen,
+  loading = false,
+}: {
+  commands: Command[];
+  /** Called each time it opens, so its owner can fetch what it lists. */
+  onOpen?: () => void;
+  /** More is on its way: says so rather than "nothing matches". */
+  loading?: boolean;
+}) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -73,12 +83,15 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      onOpen?.();
       dialog.showModal();
       setQuery("");
       setCursor(0);
       inputRef.current?.focus();
     }
     if (!open && dialog.open) dialog.close();
+    // onOpen is a notification, not a reason to open or close again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const go = (command: Command | undefined) => {
@@ -139,7 +152,9 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
         >
           {matches.length === 0 ? (
             <li className="text-body-sm text-muted px-3 py-6 text-center">
-              Nothing matches that.
+              {loading
+                ? "Looking through the family…"
+                : "Nothing matches that."}
             </li>
           ) : (
             matches.map((command, index) => (

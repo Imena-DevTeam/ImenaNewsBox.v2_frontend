@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { cn } from "@/lib/cn";
-import { MOMENTS } from "../data";
+import { MOMENTS } from "../moments";
 import { CameraOrnament } from "@/components/ui/Ornaments";
 
 /**

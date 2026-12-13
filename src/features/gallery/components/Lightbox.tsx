@@ -2,7 +2,7 @@
 
 import { type ImageSource, placeholderFor } from "@/types/media";
 
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -16,7 +16,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { formatPhotoDate, type PhotoMeta } from "../data";
+import { formatPhotoDate, type PhotoMeta } from "../albums";
 
 export interface LightboxPhoto extends PhotoMeta {
   image: ImageSource;

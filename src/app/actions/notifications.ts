@@ -1,7 +1,9 @@
 "use server";
 
+import { loadUpdates } from "@/app/(member)/_lib/notifications";
 import { apiAuth } from "@/lib/api-auth";
 import { authMode } from "@/lib/auth-mode";
+import type { FamilyUpdates } from "@/lib/notifications";
 import { notificationsService } from "@/services/notifications.service";
 
 /**
@@ -23,4 +25,13 @@ export async function markUpdatesSeen(): Promise<SeenOutcome> {
       message: "We could not reach the server. Try again in a moment.",
     };
   }
+}
+
+/** The reader's updates, asked again: the bell's way of staying current
+    while the member layout, which loaded them first, stays on the page. */
+export type UpdatesOutcome =
+  { ok: true; updates: FamilyUpdates | null } | { ok: false; message: string };
+
+export async function refreshUpdates(): Promise<UpdatesOutcome> {
+  return { ok: true, updates: await loadUpdates() };
 }

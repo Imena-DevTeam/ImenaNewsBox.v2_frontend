@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { CalendarDays, Heart, MessageCircle } from "lucide-react";
 import { TransitionLink } from "@/components/ui/TransitionLink";
 import { ROUTES } from "@/constants/routes";

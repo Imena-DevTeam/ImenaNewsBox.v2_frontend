@@ -7,12 +7,7 @@ import { cn } from "@/lib/cn";
 import { CATEGORY_LABEL } from "../categories";
 import type { FamilyDocument } from "../types";
 import { fileHref, formatFileSize } from "../wire";
-
-const PUBLISHED = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
+import { formatDate } from "@/lib/dates";
 
 /**
  * Reading a document without leaving the archive.
@@ -65,7 +60,7 @@ export function PdfViewerModal({
               <p className="text-caption text-muted truncate">
                 {CATEGORY_LABEL[resource.category]} ·{" "}
                 {formatFileSize(resource.fileSize)} ·{" "}
-                {PUBLISHED.format(new Date(resource.publishedAt))}
+                {formatDate(resource.publishedAt, "monthYear")}
               </p>
             </div>
             <a

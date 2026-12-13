@@ -10,6 +10,7 @@ import { ROUTES } from "@/constants/routes";
 import { getSubfamilyBySlug } from "@/features/families/data";
 import { promotionLabel } from "@/features/members/wire";
 import { loadPerson } from "@/app/(member)/_lib/people";
+import { formatDate } from "@/lib/dates";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -20,9 +21,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /** Day and month only: the backend never sends another member the year. */
 function birthday(date: { month: number; day: number }): string {
-  return new Date(Date.UTC(2000, date.month - 1, date.day)).toLocaleDateString(
-    "en-US",
-    { day: "numeric", month: "long", timeZone: "UTC" },
+  return formatDate(
+    new Date(Date.UTC(2000, date.month - 1, date.day)),
+    "dayMonth",
   );
 }
 

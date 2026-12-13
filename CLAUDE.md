@@ -2704,3 +2704,52 @@ on the next full load, not on every page change.
 
 **Gate:** typecheck, lint and format clean. **721 tests over 88 files.**
 `pnpm build` compiles.
+
+---
+
+## 27. Refinements, 14 Dec 2026
+
+From a review of the frontend for what to refine, every item measured on
+a production build first.
+
+| Was                                                                                                                                                              | Now                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the member layout walked the directory, the blog and the gallery on every page load, and wrote them into every page, for a search palette most visits never open | `SearchPalette` asks for them the first time it opens (`actions/search.ts`); the layout reads only who is signed in and their updates                    |
+| every backend photograph went through Vercel's image optimizer, which has a monthly allowance                                                                    | `components/ui/Photo` sends Cloudinary and Sanity photographs to their own resizing (`lib/image-loader.ts`); the site's own images keep Next's optimizer |
+| `/admin/members` shipped a 29 kB chunk that built the 73-person sample register; the gallery pages shipped the sample albums' blur previews                      | the helpers live apart from the samples: `members/register.ts`, `gallery/albums.ts`, `gallery/moments.ts`                                                |
+| the bell's updates only changed on a full reload                                                                                                                 | coming back to the tab asks again, at most every five minutes (`refreshUpdates`)                                                                         |
+| twelve files formatted dates their own way                                                                                                                       | `lib/dates.ts` `formatDate(value, style)`, en-US and UTC, the one place both rules live                                                                  |
+
+> [!IMPORTANT]
+> **A site-wide custom image loader turns `/_next/image` off** (Next 15
+> answers it with a 404), so the loader is per image, through `Photo`.
+> A loader is a function, so `Photo` is a client component.
+
+**What it saves, measured.** The palette's data was about 10.7 kB of JSON
+in every member page with the 71 sample people (some 20 kB for the
+family's 140), plus three walks of the backend on every full load.
+`/admin/members` lost the sample register's chunk and `/gallery/[album]`
+1.2 kB. First-load JavaScript otherwise moved by about 1 kB either way:
+the gains are in the server's work and in where photographs are resized,
+not in the bundle.
+
+**What it saves, measured.** The palette's data was about 10.7 kB of JSON
+in every member page with the 71 sample people (some 20 kB for the
+family's 140), plus three walks of the backend on every full load.
+`/admin/members` lost the sample register's chunk and `/gallery/[album]`
+1.2 kB. First-load JavaScript otherwise moved by about 1 kB either way:
+the gains are in the server's work and in where photographs are resized,
+not in the bundle.
+
+**Tried and taken back:** loading Motion's animation features after the
+page is up. Turbopack still put them in the chunk every page shares,
+because other components import from `motion/react` directly, so the
+split saved nothing and added a request. The same for loading the post
+editor's preview on demand: the first load stayed at 279 kB, because the
+editor already carries the blog's renderer for its markup.
+
+**Looked at and left alone:** the fonts are all used (Roboto is every
+heading's face, member pages included, and Poppins 800 is the page title);
+the three field class strings are for different controls; the script
+policy needs nonces, which would stop the public pages being prerendered
+(§24).

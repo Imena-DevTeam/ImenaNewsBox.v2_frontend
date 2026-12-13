@@ -1,7 +1,7 @@
 "use client";
 
 import { placeholderFor } from "@/types/media";
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
 import { cn } from "@/lib/cn";

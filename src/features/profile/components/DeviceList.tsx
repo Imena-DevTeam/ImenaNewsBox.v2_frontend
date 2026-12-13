@@ -8,14 +8,10 @@ import { useToast } from "@/components/ui/Toaster";
 import { timeAgo } from "@/lib/notifications";
 import type { Device } from "@/types/member";
 import { reach } from "@/lib/reach";
+import { formatDate } from "@/lib/dates";
 
 function readDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDate(iso, "short");
 }
 
 /**

@@ -1,5 +1,5 @@
 import { placeholderFor } from "@/types/media";
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { ArrowRight, Images } from "lucide-react";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { TransitionLink } from "@/components/ui/TransitionLink";

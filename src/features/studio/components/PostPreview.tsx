@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { PortableText } from "@/features/blogs/components/PortableText";
 import type { PostCover, TextBlock } from "@/types/post";
 import { reading } from "../writing";

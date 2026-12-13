@@ -26,7 +26,7 @@ import {
   type FamilyMember,
   type MemberSort,
   type MemberStatus,
-} from "@/features/members/data";
+} from "@/features/members/register";
 import { cn } from "@/lib/cn";
 import { withViewTransition } from "@/lib/viewTransition";
 import type { BlogAuthorChoice, RegisterChoices } from "@/types/member";
@@ -38,6 +38,7 @@ import {
 } from "../schemas";
 import { MemberPanel, type SaveRefusal } from "./MemberPanel";
 import { reach } from "@/lib/reach";
+import { formatDate } from "@/lib/dates";
 
 /** How many rows before the list stops and offers the rest. */
 const PAGE = 25;
@@ -60,13 +61,7 @@ const STATUS_LABEL: Record<MemberStatus, string> = {
 
 /** Stored ISO, read US-ordered, the way every other date on the site is. */
 function readDate(iso: string): string {
-  if (!iso) return "";
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDate(iso, "short");
 }
 
 /** A record's editable fields, in the shape the form saves. */

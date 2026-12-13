@@ -4,6 +4,7 @@ import {
   SECOND_ADMINISTRATOR,
 } from "@/constants/member";
 import { TRINITY } from "@/features/families/data";
+import * as helpers from "./register";
 
 /**
  * The family register: one record per person, and the only list of people in
@@ -226,125 +227,28 @@ export function sampleDirectory(
     .map((one) => ({ id: one.id, name: one.fullName, branch: one.branch }));
 }
 
-/** How many people each branch holds, read from the register rather than
-    from TRINITY[].members — two counts in two places disagree the moment
-    one person is edited. */
-export function countByBranch(
-  people: FamilyMember[] = FAMILY_REGISTER,
-): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const family of TRINITY) counts[family.slug] = 0;
-  for (const person of people) {
-    counts[person.branch] = (counts[person.branch] ?? 0) + 1;
-  }
-  return counts;
-}
+export {
+  MIN_ADMINS,
+  branchName,
+  queryMembers,
+  type MemberQuery,
+  type MemberSort,
+} from "./register";
 
-/**
- * How few administrators the register may hold.
- *
- * Two, because the password reset puts a person in the loop rather than an
- * email provider: a locked-out administrator is helped by another one. With
- * one administrator a forgotten password is permanent and nobody can reach
- * /admin again.
- *
- * > [!IMPORTANT]
- * > The UI disables the controls that would break this and says why, which
- * > is a courtesy rather than a rule. **The backend has to refuse it too** —
- * > a disabled `<select>` stops a mis-click, not a request.
- */
-export const MIN_ADMINS = 2;
-
-/** Everyone who holds the administrator role and can actually use it. */
-export function administrators(
-  people: FamilyMember[] = FAMILY_REGISTER,
-): FamilyMember[] {
-  return people.filter(
-    (person) => person.role === "admin" && person.status !== "deactivated",
-  );
-}
-
-/**
- * Whether this person's administrator role may be taken away — by demoting
- * them or deactivating them. Both have the same answer, so they ask the same
- * question. Invited administrators count, as they do in the backend: only a
- * deactivated one does not.
- */
-export function mayLoseAdmin(
+/* The register's helpers, with the sample register as the list when none is
+   given: for fixture mode and the tests. Pages and components pass their
+   own list and import from ./register, so the samples stay out of them. */
+export const countByBranch = (people: FamilyMember[] = FAMILY_REGISTER) =>
+  helpers.countByBranch(people);
+export const administrators = (people: FamilyMember[] = FAMILY_REGISTER) =>
+  helpers.administrators(people);
+export const mayLoseAdmin = (
   person: FamilyMember,
   people: FamilyMember[] = FAMILY_REGISTER,
-): boolean {
-  if (person.role !== "admin" || person.status === "deactivated") return true;
-  return administrators(people).length > MIN_ADMINS;
-}
-
-/** The record holding an address, case-insensitively, or undefined. Login
-    codes go to it, so two people cannot share one. */
-export function findByEmail(
+) => helpers.mayLoseAdmin(person, people);
+export const findByEmail = (
   email: string,
   people: FamilyMember[] = FAMILY_REGISTER,
-): FamilyMember | undefined {
-  const needle = email.trim().toLowerCase();
-  if (!needle) return undefined;
-  return people.find((person) => person.email.toLowerCase() === needle);
-}
-
-/** Everyone the Birthdays page cannot place. */
-export function missingBirthday(
-  people: FamilyMember[] = FAMILY_REGISTER,
-): FamilyMember[] {
-  return people.filter((person) => !person.bornOn);
-}
-
-export type MemberSort = "name" | "newest" | "oldest";
-
-export interface MemberQuery {
-  /** Matches either name or the email: whoever is looking has one of them. */
-  search?: string;
-  branch?: string;
-  status?: MemberStatus | "all";
-  /** The one data gap worth filtering for on its own. */
-  missingBornOn?: boolean;
-  sort?: MemberSort;
-}
-
-/** The list the table shows: filtered, then ordered. */
-export function queryMembers(
-  people: FamilyMember[],
-  query: MemberQuery = {},
-): FamilyMember[] {
-  const needle = query.search?.trim().toLowerCase() ?? "";
-
-  const kept = people.filter((person) => {
-    if (
-      query.branch &&
-      query.branch !== "all" &&
-      person.branch !== query.branch
-    )
-      return false;
-    if (
-      query.status &&
-      query.status !== "all" &&
-      person.status !== query.status
-    )
-      return false;
-    if (query.missingBornOn && person.bornOn) return false;
-    if (!needle) return true;
-    return (
-      person.fullName.toLowerCase().includes(needle) ||
-      person.familyName.toLowerCase().includes(needle) ||
-      person.email.toLowerCase().includes(needle)
-    );
-  });
-
-  return [...kept].sort((a, b) => {
-    if (query.sort === "oldest") return a.joinedOn.localeCompare(b.joinedOn);
-    if (query.sort === "name") return a.fullName.localeCompare(b.fullName);
-    return b.joinedOn.localeCompare(a.joinedOn);
-  });
-}
-
-/** The branch's reading name, for a slug stored on a record. */
-export function branchName(slug: string): string {
-  return TRINITY.find((family) => family.slug === slug)?.name ?? slug;
-}
+) => helpers.findByEmail(email, people);
+export const missingBirthday = (people: FamilyMember[] = FAMILY_REGISTER) =>
+  helpers.missingBirthday(people);

@@ -30,6 +30,7 @@ import { DeviceList } from "./DeviceList";
 import { EmailConfirmation } from "./EmailConfirmation";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { reach } from "@/lib/reach";
+import { formatDate } from "@/lib/dates";
 
 interface ProfileViewProps {
   account: MyAccount;
@@ -48,12 +49,7 @@ interface ProfileViewProps {
 }
 
 function readableDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDate(iso, "long");
 }
 
 /** What the form changed, in the shape the action takes: nothing else is
