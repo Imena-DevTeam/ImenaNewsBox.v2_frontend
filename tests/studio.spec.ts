@@ -19,7 +19,9 @@ test.describe("the studio's posts", () => {
     await expect(page).toHaveURL(/\/studio\/posts\/new\?draft=/);
 
     await page.goto("/studio/posts");
-    await expect(page.getByText("Draft on this device")).toBeVisible();
+    await expect(
+      page.getByText("Draft on this device", { exact: true }),
+    ).toBeVisible();
     await page.getByRole("link", { name: "Half a story" }).click();
 
     /* A first compile in dev can outlast the default wait. */
