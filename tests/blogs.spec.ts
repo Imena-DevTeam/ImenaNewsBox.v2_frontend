@@ -32,6 +32,30 @@ test.describe("the family blog", () => {
     await expect(page.getByText(/^Sample story\./)).toBeVisible();
   });
 
+  test("a reader likes a story and joins its conversation", async ({
+    page,
+  }) => {
+    await memberLogin(page, "Aganze");
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goto("/blogs/the-fraternal-cup");
+
+    const like = page.getByRole("button", { name: /Like this story/ });
+    await expect(like).toHaveAttribute("aria-pressed", "false", {
+      timeout: 60_000,
+    });
+    const before = Number(await like.innerText());
+    await like.click();
+    await expect(like).toHaveAttribute("aria-pressed", "true");
+    await expect(like).toHaveText(String(before + 1));
+
+    const heading = page.getByRole("heading", { name: /^Comments \(/ });
+    const count = Number(/\((\d+)\)/.exec(await heading.innerText())![1]);
+    await page.getByLabel(/Add a comment/).fill("What a match that was.");
+    await page.getByRole("button", { name: "Post comment" }).click();
+    await expect(page.getByText("What a match that was.")).toBeVisible();
+    await expect(heading).toHaveText(`Comments (${count + 1})`);
+  });
+
   test("the dashboard leads with the newest story", async ({ page }) => {
     await memberLogin(page, "Aganze");
     await expect(page).toHaveURL(/\/dashboard/);

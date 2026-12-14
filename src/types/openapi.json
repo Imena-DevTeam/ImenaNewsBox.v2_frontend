@@ -1760,7 +1760,7 @@
       "get": {
         "tags": ["posts"],
         "summary": "List Posts",
-        "description": "Published posts, newest first, without their body. `category` keeps one category's.",
+        "description": "Published posts, newest first, without their body. `category` keeps one category's.\nEach carries its like and comment counts, and whether you like it.",
         "operationId": "list_posts_api_v1_posts_get",
         "security": [
           {
@@ -1973,7 +1973,7 @@
       "get": {
         "tags": ["posts"],
         "summary": "Get Post",
-        "description": "One published post, with its body, by its slug.",
+        "description": "One published post, with its body, by its slug, its like and comment counts, and\nwhether you like it.",
         "operationId": "get_post_api_v1_posts__slug__get",
         "security": [
           {
@@ -2077,7 +2077,7 @@
       "delete": {
         "tags": ["posts"],
         "summary": "Delete Post",
-        "description": "Social media managers and admins: delete any post.",
+        "description": "Social media managers and admins: delete any post, with its comments and likes.",
         "operationId": "delete_post_api_v1_posts__post_id__delete",
         "security": [
           {
@@ -2094,6 +2094,316 @@
               "maxLength": 128,
               "pattern": "^[A-Za-z0-9_-]+$",
               "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{post_id}/like": {
+      "put": {
+        "tags": ["posts"],
+        "summary": "Like Post",
+        "description": "Like a published post. Liking it again changes nothing.",
+        "operationId": "like_post_api_v1_posts__post_id__like_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["posts"],
+        "summary": "Unlike Post",
+        "description": "Take your like back. Doing it when you don't like the post changes nothing.",
+        "operationId": "unlike_post_api_v1_posts__post_id__like_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comments": {
+      "get": {
+        "tags": ["comments"],
+        "summary": "List Comments",
+        "description": "A post's comments (`post_id`: its Sanity ID), oldest first.",
+        "operationId": "list_comments_api_v1_comments_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "1-based page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "1-based page number."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "At most 100.",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "At most 100."
+          },
+          {
+            "name": "post_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "description": "The post's Sanity ID: its comments, oldest first.",
+              "title": "Post Id"
+            },
+            "description": "The post's Sanity ID: its comments, oldest first."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CommentRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["comments"],
+        "summary": "Add Comment",
+        "description": "Comment on a published post, as yourself.",
+        "operationId": "add_comment_api_v1_comments_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comments/{comment_id}": {
+      "patch": {
+        "tags": ["comments"],
+        "summary": "Update Comment",
+        "description": "Change the words of a comment you wrote. Only its author can, not admins.",
+        "operationId": "update_comment_api_v1_comments__comment_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["comments"],
+        "summary": "Delete Comment",
+        "description": "Delete a comment you wrote. Social media managers and admins can delete any.",
+        "operationId": "delete_comment_api_v1_comments__comment_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comment Id"
             }
           }
         ],
@@ -2694,8 +3004,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10,
-                "minimum": 1
+                "maximum": 10.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -2767,6 +3077,83 @@
         "required": ["message", "expires_in", "resend_after"],
         "title": "CodeSent",
         "description": "The same answer whether or not the account exists."
+      },
+      "CommentCreate": {
+        "properties": {
+          "post_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Post Id",
+            "description": "The post's Sanity ID (`id` in the posts API)."
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["post_id", "body"],
+        "title": "CommentCreate"
+      },
+      "CommentRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "post_id": {
+            "type": "string",
+            "title": "Post Id"
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserPublicRead"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "post_id",
+          "author",
+          "body",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CommentRead",
+        "description": "A comment and its author as every member sees them."
+      },
+      "CommentUpdate": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["body"],
+        "title": "CommentUpdate"
       },
       "EmailConfirm": {
         "properties": {
@@ -2892,6 +3279,22 @@
         "title": "InvitationRead",
         "description": "What the invitation page shows before it's accepted. Only the invited person has the\nlink, so it's their own details."
       },
+      "LikeState": {
+        "properties": {
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count"
+          },
+          "liked_by_me": {
+            "type": "boolean",
+            "title": "Liked By Me"
+          }
+        },
+        "type": "object",
+        "required": ["like_count", "liked_by_me"],
+        "title": "LikeState",
+        "description": "A post's likes after liking or unliking it."
+      },
       "LinkMark": {
         "properties": {
           "_type": {
@@ -2960,6 +3363,32 @@
         "required": ["month", "day"],
         "title": "MonthDay",
         "description": "A birthday without its year, which only the user and admins may see."
+      },
+      "Page_CommentRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CommentRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": ["items", "total", "page", "limit"],
+        "title": "Page[CommentRead]"
       },
       "Page_PostSummary_": {
         "properties": {
@@ -3378,6 +3807,24 @@
               }
             ]
           },
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count",
+            "description": "How many members like it.",
+            "default": 0
+          },
+          "comment_count": {
+            "type": "integer",
+            "title": "Comment Count",
+            "description": "How many comments it has.",
+            "default": 0
+          },
+          "liked_by_me": {
+            "type": "boolean",
+            "title": "Liked By Me",
+            "description": "Whether you like it.",
+            "default": false
+          },
           "body": {
             "items": {
               "additionalProperties": true,
@@ -3485,6 +3932,24 @@
                 "type": "null"
               }
             ]
+          },
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count",
+            "description": "How many members like it.",
+            "default": 0
+          },
+          "comment_count": {
+            "type": "integer",
+            "title": "Comment Count",
+            "description": "How many comments it has.",
+            "default": 0
+          },
+          "liked_by_me": {
+            "type": "boolean",
+            "title": "Liked By Me",
+            "description": "Whether you like it.",
+            "default": false
           }
         },
         "type": "object",

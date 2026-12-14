@@ -38,6 +38,9 @@ const read = (changes: Partial<PostRead> = {}): PostRead => ({
   author: null,
   body: [],
   updated_at: null,
+  like_count: 0,
+  comment_count: 0,
+  liked_by_me: false,
   ...changes,
 });
 

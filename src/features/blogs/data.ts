@@ -284,6 +284,7 @@ function samplePost(post: BlogPagePost): BlogPost {
     readMinutes: post.minutes,
     likes: post.likes,
     comments: post.comments,
+    likedByMe: false,
   };
 }
 

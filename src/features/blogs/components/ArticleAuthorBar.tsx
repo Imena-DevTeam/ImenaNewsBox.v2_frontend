@@ -7,7 +7,7 @@ import { useStoredValue } from "@/hooks/useStoredValue";
 import { cn } from "@/lib/cn";
 import type { Article } from "@/types/post";
 import { formatPostDate } from "../data";
-import { useArticleComments } from "./ArticleComments";
+import { useArticleReactions } from "./ArticleReactions";
 
 const BUTTON =
   "rounded-pill text-caption transition-fast focus-visible:outline-brand inline-flex items-center gap-1.5 px-3 py-2";
@@ -15,15 +15,13 @@ const IDLE = "bg-member-tint text-muted hover:bg-brand/15";
 
 /**
  * Who wrote it and when, and what a reader can do about it: like, save,
- * comment, share. Likes, saves and comments have no endpoint, so they are
- * kept on this device. A like count shows only on a sample story, which
- * carries one: on a real post the only like it could count is the reader's.
+ * comment, share. Likes and comments are the family's (`ArticleReactions`);
+ * saving is the reader's own list, kept on this device.
  */
 export function ArticleAuthorBar({ article }: { article: Article }) {
   const { author, slug, title } = article;
-  const [liked, setLiked] = useStoredValue(`imena.blog.liked.${slug}`, "0");
   const [saved, setSaved] = useStoredValue(`imena.blog.saved.${slug}`, "0");
-  const { all: comments } = useArticleComments(slug, article.sample);
+  const { likes, liked, liking, toggleLike, comments } = useArticleReactions();
   const toast = useToast();
   const tell = (message: string) => toast({ message });
 
@@ -52,10 +50,11 @@ export function ArticleAuthorBar({ article }: { article: Article }) {
     }
   };
 
-  const isLiked = liked === "1";
   const isSaved = saved === "1";
-  const likes =
-    article.likes === null ? null : article.likes + (isLiked ? 1 : 0);
+  const like = async () => {
+    const refused = await toggleLike();
+    if (refused) tell(refused);
+  };
   const byline = [
     article.publishedAt ? formatPostDate(article.publishedAt) : null,
     article.readMinutes ? `${article.readMinutes} min read` : null,
@@ -89,26 +88,23 @@ export function ArticleAuthorBar({ article }: { article: Article }) {
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          aria-pressed={isLiked}
-          aria-label={
-            likes === null
-              ? "Like this story"
-              : `Like this story, ${likes} likes`
-          }
-          onClick={() => setLiked(isLiked ? "0" : "1")}
+          aria-pressed={liked}
+          aria-busy={liking}
+          aria-label={`Like this story, ${likes} ${likes === 1 ? "like" : "likes"}`}
+          onClick={() => void like()}
           className={cn(
             BUTTON,
-            isLiked ? "bg-member-heart/15 text-member-ink" : IDLE,
+            liked ? "bg-member-heart/15 text-member-ink" : IDLE,
           )}
         >
           <Heart
             aria-hidden
             className={cn(
               "text-member-heart size-4",
-              isLiked && "fill-member-heart",
+              liked && "fill-member-heart",
             )}
           />
-          {likes ?? (isLiked ? "Liked" : "Like")}
+          {likes}
         </button>
 
         <a

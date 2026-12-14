@@ -20,6 +20,9 @@ const summary = (
   id: `id-${n}`,
   slug,
   title: `Post ${n}`,
+  like_count: 0,
+  comment_count: 0,
+  liked_by_me: false,
 });
 
 beforeEach(() => {

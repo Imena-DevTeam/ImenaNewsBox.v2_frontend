@@ -2638,3 +2638,28 @@ administrator lands on `/dashboard`.
 
 **Gate:** typecheck, lint and format clean. **636 tests over 79 files.**
 `pnpm build` compiles.
+
+---
+
+## 26. Comments, likes, albums and notifications, 13 Dec 2026
+
+The features that stayed on fixtures because the backend had none (§23,
+"Stays on fixtures"). The user asked for all of them; the backend gained
+them first (`backend-v2` PRs: comments and likes, albums, notifications;
+its decisions 79, 80, 81), and this frontend follows. In fixture mode each
+keeps its samples and stores nothing.
+
+### Comments and likes
+
+| What       | Now                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| the counts | every post carries `likes`, `comments` and `likedByMe` from the backend, so the cards always show them                         |
+| the story  | `ArticleReactions` holds its likes and comments for the bar and the comments below, so the two never disagree                  |
+| liking     | `actions/reactions.ts` `setLike` → `PUT`/`DELETE /posts/{id}/like`; shown at once, put back with the reason when refused       |
+| comments   | `_lib/comments.ts` loads them with the story (oldest first); add, edit (your own) and delete (your own, or any as a moderator) |
+| deleting   | asks first, because it cannot be undone                                                                                        |
+| saving     | the bookmark stays on the device: it is the reader's own list, and the backend has no endpoint for it                          |
+| gone       | the comments kept in `localStorage`, `commentsKey`, `parseComments`, and "Likes, saves and comments are kept on this device"   |
+
+**A comment the server could not load** leaves the story readable: the
+comments say they could not be loaded, rather than the page failing.

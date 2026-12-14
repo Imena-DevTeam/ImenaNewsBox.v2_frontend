@@ -53,6 +53,11 @@ export type PostAuthor = Schemas["PostAuthor"];
 export type PostImageUploaded = Schemas["PostImageUploaded"];
 export type AuthorRead = Schemas["AuthorRead"];
 export type PortableTextBlock = Schemas["Block"];
+export type LikeState = Schemas["LikeState"];
+
+export type CommentRead = Schemas["CommentRead"];
+export type CommentCreate = Schemas["CommentCreate"];
+export type CommentUpdate = Schemas["CommentUpdate"];
 
 export type ResourceRead = Schemas["ResourceRead"];
 export type ResourceUpdate = Schemas["ResourceUpdate"];

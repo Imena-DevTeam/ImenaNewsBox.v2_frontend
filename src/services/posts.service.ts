@@ -3,6 +3,7 @@ import { api } from "@/lib/api-client";
 import type { ListQuery, Paginated } from "@/types/api";
 import type {
   AuthorRead,
+  LikeState,
   PostCreate,
   PostImageUploaded,
   PostRead,
@@ -29,6 +30,14 @@ export const postsService = {
 
   bySlug: (slug: string, auth: ApiAuth) =>
     api.get<PostRead>(ENDPOINTS.posts.bySlug(slug), auth),
+
+  /** Liking twice is one like; unliking a post you don't like changes
+      nothing. Both answer the post's like count. */
+  like: (postId: string, auth: ApiAuth) =>
+    api.put<LikeState>(ENDPOINTS.posts.like(postId), undefined, auth),
+
+  unlike: (postId: string, auth: ApiAuth) =>
+    api.delete<LikeState>(ENDPOINTS.posts.like(postId), auth),
 
   /* Social media managers and administrators, from here down. */
 

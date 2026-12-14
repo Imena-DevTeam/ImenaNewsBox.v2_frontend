@@ -8,10 +8,9 @@ import { placeholderFor } from "@/types/media";
 import type { BlogPost } from "@/types/post";
 import { formatPostDate } from "../data";
 
-/** One story in the grid. Counts show only on a sample story, which has
-    them: likes and comments have no endpoint. */
+/** One story in the grid, with how many members like it and have
+    commented on it. */
 export function BlogCard({ post }: { post: BlogPost }) {
-  const counted = post.likes !== null && post.comments !== null;
   return (
     <article className="border-member-border bg-surface shadow-member @container overflow-hidden rounded-lg border">
       <TransitionLink
@@ -72,20 +71,18 @@ export function BlogCard({ post }: { post: BlogPost }) {
           </p>
 
           <div className="mt-4 flex items-center justify-between gap-3">
-            {counted ? (
-              <div className="flex gap-2">
-                <span className="rounded-pill bg-member-tint text-caption text-muted flex items-center gap-1.5 px-2.5 py-1">
-                  <Heart aria-hidden className="text-member-heart size-3.5" />
-                  {post.likes}
-                </span>
-                <span className="rounded-pill bg-member-tint text-caption text-muted flex items-center gap-1.5 px-2.5 py-1">
-                  <MessageCircle aria-hidden className="text-brand size-3.5" />
-                  {post.comments}
-                </span>
-              </div>
-            ) : (
-              <span />
-            )}
+            <div className="flex gap-2">
+              <span className="rounded-pill bg-member-tint text-caption text-muted flex items-center gap-1.5 px-2.5 py-1">
+                <Heart aria-hidden className="text-member-heart size-3.5" />
+                {post.likes}
+                <span className="sr-only"> likes</span>
+              </span>
+              <span className="rounded-pill bg-member-tint text-caption text-muted flex items-center gap-1.5 px-2.5 py-1">
+                <MessageCircle aria-hidden className="text-brand size-3.5" />
+                {post.comments}
+                <span className="sr-only"> comments</span>
+              </span>
+            </div>
             <span className="text-caption text-brand font-bold">Read more</span>
           </div>
         </div>
