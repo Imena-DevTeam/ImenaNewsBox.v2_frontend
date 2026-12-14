@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/dates";
+
 /**
  * The day of an entry, as the two pieces the card sets on its own lines:
  * "31" over "MAY". Takes a date or the backend's date and time.
@@ -6,9 +8,9 @@
  * depending on where it is read.
  */
 export function entryDay(iso: string): { day: string; month: string } {
-  const at = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  const day = iso.slice(0, 10);
   return {
-    day: at.toLocaleDateString("en-US", { day: "numeric", timeZone: "UTC" }),
-    month: at.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }),
+    day: formatDate(day, "day"),
+    month: formatDate(day, "monthShort"),
   };
 }

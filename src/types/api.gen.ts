@@ -1075,6 +1075,48 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Notifications
+     * @description What happened in the family in the last 30 days that you didn't do yourself (new
+     *     posts, documents and albums, and wishes to you), which of it is new since you last
+     *     looked, and the birthdays of the coming week. Reading it marks nothing.
+     */
+    get: operations["get_notifications_api_v1_notifications_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications/seen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark Seen
+     * @description You've looked: everything so far is read.
+     */
+    post: operations["mark_seen_api_v1_notifications_seen_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/health": {
     parameters: {
       query?: never;
@@ -1470,6 +1512,71 @@ export interface components {
       month: number;
       /** Day */
       day: number;
+    };
+    /**
+     * Notification
+     * @description Something that happened. The frontend words it; this says what and where.
+     */
+    Notification: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "post" | "resource" | "album" | "wish";
+      /**
+       * Id
+       * @description The post's Sanity ID, or the resource's, album's or wish's ID.
+       */
+      id: string;
+      /**
+       * At
+       * Format: date-time
+       * @description When it happened.
+       */
+      at: string;
+      /**
+       * Unread
+       * @description Whether it happened since you last looked.
+       */
+      unread: boolean;
+      /**
+       * Title
+       * @description The post's, document's or album's title; null for a wish.
+       */
+      title?: string | null;
+      /**
+       * Slug
+       * @description A post's or album's slug, to link to.
+       */
+      slug?: string | null;
+      /**
+       * Actor
+       * @description Who did it, by display name: a wish's sender, a post's author.
+       */
+      actor?: string | null;
+    };
+    /** NotificationsRead */
+    NotificationsRead: {
+      /**
+       * Items
+       * @description The last 30 days, newest first, at most 30. Never your own doing.
+       */
+      items: components["schemas"]["Notification"][];
+      /**
+       * Unread
+       * @description How many of `items` happened since you last looked.
+       */
+      unread: number;
+      /**
+       * Seen At
+       * @description When you last looked; null if never.
+       */
+      seen_at: string | null;
+      /**
+       * Birthdays
+       * @description Other members' birthdays today or in the next 7 days, soonest first. Not counted as unread: they're coming, not new.
+       */
+      birthdays: components["schemas"]["UpcomingBirthday"][];
     };
     /** Page[AlbumSummary] */
     Page_AlbumSummary_: {
@@ -4173,6 +4280,44 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  get_notifications_api_v1_notifications_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationsRead"];
+        };
+      };
+    };
+  };
+  mark_seen_api_v1_notifications_seen_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

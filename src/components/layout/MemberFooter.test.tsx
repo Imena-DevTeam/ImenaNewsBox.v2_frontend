@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { OPEN_UPDATES_EVENT } from "@/components/layout/NotificationBell";
 import { FAMILY_MOTTO } from "@/constants/site";
-import { NOTIFICATIONS, NOTIFICATIONS_READ_KEY } from "@/lib/notifications";
+import { sampleUpdates } from "@/lib/notifications";
 import { MemberFooter } from "./MemberFooter";
+import { UpdatesProvider } from "./Updates";
 
 /* The sign-out action is a server action; the footer only needs to wire it. */
 vi.mock("@/app/actions/session", () => ({
@@ -68,22 +69,27 @@ describe("MemberFooter", () => {
   it("counts the updates not yet seen and opens them", () => {
     const opened = vi.fn();
     window.addEventListener(OPEN_UPDATES_EVENT, opened);
-    render(<MemberFooter />);
+    const updates = sampleUpdates();
+    render(
+      <UpdatesProvider updates={updates}>
+        <MemberFooter />
+      </UpdatesProvider>,
+    );
 
     const button = screen.getByRole("button", { name: /family updates/i });
-    expect(button).toHaveTextContent(`${NOTIFICATIONS.length} new`);
+    expect(button).toHaveTextContent(`${updates.unread} new`);
 
     fireEvent.click(button);
     expect(opened).toHaveBeenCalledTimes(1);
     window.removeEventListener(OPEN_UPDATES_EVENT, opened);
   });
 
-  it("drops the count once everything has been read", () => {
-    localStorage.setItem(
-      NOTIFICATIONS_READ_KEY,
-      JSON.stringify(NOTIFICATIONS.map((item) => item.id)),
+  it("shows no count when nothing is new", () => {
+    render(
+      <UpdatesProvider updates={{ ...sampleUpdates(), unread: 0 }}>
+        <MemberFooter />
+      </UpdatesProvider>,
     );
-    render(<MemberFooter />);
 
     expect(
       screen.getByRole("button", { name: "Family updates" }),

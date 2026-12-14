@@ -3,7 +3,7 @@ import { FamilyTagline } from "@/components/layout/FamilyTagline";
 import { FeaturedImageCarousel } from "./FeaturedImageCarousel";
 import { FeaturedMoments } from "./FeaturedMoments";
 import { FeaturedAlbums } from "./FeaturedAlbums";
-import { shownAlbums, type Album } from "../data";
+import { shownAlbums, type Album } from "../albums";
 
 /**
  * The members' gallery: the title, the photo stage, the featured moments,

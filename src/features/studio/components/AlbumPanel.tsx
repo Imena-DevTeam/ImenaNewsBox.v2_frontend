@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { useModalDialog } from "@/components/ui/useModalDialog";
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Star, X } from "lucide-react";

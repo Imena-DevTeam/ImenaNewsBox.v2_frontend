@@ -2539,8 +2539,9 @@ action are tested with Google's script and the backend stood in for.
 
 ### Stays on fixtures
 
-Albums and the gallery (and the studio's album tools), likes and comments
-(kept on the device), notifications, branch mottos, the tree's copy. Post drafts live on the device.
+The gallery's video reels (Moments), branch mottos and the tree's copy.
+Post drafts and saved stories live on the device. Albums, likes,
+comments and notifications reached the backend in §26.
 
 ### Risks
 
@@ -2686,3 +2687,69 @@ storage; the backend's decision 80 leaves it until 4 MB proves too small.
 
 **Gate:** typecheck, lint and format clean. **711 tests over 87 files.**
 `pnpm build` compiles; `/gallery` 237 kB first load, `/studio/albums` 276 kB.
+
+### Notifications
+
+| What      | Now                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| loading   | `_lib/notifications.ts` `loadUpdates`, once per page by the member layout; it never throws, so a backend without it leaves the bell empty |
+| sharing   | `components/layout/Updates.tsx` hands them to the bell (two headers) and the footer, so all three agree                                   |
+| the words | `lib/notifications.ts` `updatesFromRead`: a new story, document or album, a wish to you, each linked to where it happened                 |
+| reading   | opening the drawer marks everything read (`markUpdatesSeen` → `POST /notifications/seen`); what was new stays marked for that opening     |
+| birthdays | the coming week's, in their own **Coming up** list, never counted as new                                                                  |
+| gone      | the read record in `localStorage`, `parseRead`, `NOTIFICATIONS_READ_KEY`, and **Mark all read** (opening the drawer is that now)          |
+
+The member layout keeps its data across navigation, so new updates appear
+on the next full load, not on every page change.
+
+**Gate:** typecheck, lint and format clean. **721 tests over 88 files.**
+`pnpm build` compiles.
+
+---
+
+## 27. Refinements, 14 Dec 2026
+
+From a review of the frontend for what to refine, every item measured on
+a production build first.
+
+| Was                                                                                                                                                              | Now                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the member layout walked the directory, the blog and the gallery on every page load, and wrote them into every page, for a search palette most visits never open | `SearchPalette` asks for them the first time it opens (`actions/search.ts`); the layout reads only who is signed in and their updates                    |
+| every backend photograph went through Vercel's image optimizer, which has a monthly allowance                                                                    | `components/ui/Photo` sends Cloudinary and Sanity photographs to their own resizing (`lib/image-loader.ts`); the site's own images keep Next's optimizer |
+| `/admin/members` shipped a 29 kB chunk that built the 73-person sample register; the gallery pages shipped the sample albums' blur previews                      | the helpers live apart from the samples: `members/register.ts`, `gallery/albums.ts`, `gallery/moments.ts`                                                |
+| the bell's updates only changed on a full reload                                                                                                                 | coming back to the tab asks again, at most every five minutes (`refreshUpdates`)                                                                         |
+| twelve files formatted dates their own way                                                                                                                       | `lib/dates.ts` `formatDate(value, style)`, en-US and UTC, the one place both rules live                                                                  |
+
+> [!IMPORTANT]
+> **A site-wide custom image loader turns `/_next/image` off** (Next 15
+> answers it with a 404), so the loader is per image, through `Photo`.
+> A loader is a function, so `Photo` is a client component.
+
+**What it saves, measured.** The palette's data was about 10.7 kB of JSON
+in every member page with the 71 sample people (some 20 kB for the
+family's 140), plus three walks of the backend on every full load.
+`/admin/members` lost the sample register's chunk and `/gallery/[album]`
+1.2 kB. First-load JavaScript otherwise moved by about 1 kB either way:
+the gains are in the server's work and in where photographs are resized,
+not in the bundle.
+
+**What it saves, measured.** The palette's data was about 10.7 kB of JSON
+in every member page with the 71 sample people (some 20 kB for the
+family's 140), plus three walks of the backend on every full load.
+`/admin/members` lost the sample register's chunk and `/gallery/[album]`
+1.2 kB. First-load JavaScript otherwise moved by about 1 kB either way:
+the gains are in the server's work and in where photographs are resized,
+not in the bundle.
+
+**Tried and taken back:** loading Motion's animation features after the
+page is up. Turbopack still put them in the chunk every page shares,
+because other components import from `motion/react` directly, so the
+split saved nothing and added a request. The same for loading the post
+editor's preview on demand: the first load stayed at 279 kB, because the
+editor already carries the blog's renderer for its markup.
+
+**Looked at and left alone:** the fonts are all used (Roboto is every
+heading's face, member pages included, and Poppins 800 is the page title);
+the three field class strings are for different controls; the script
+policy needs nonces, which would stop the public pages being prerendered
+(§24).

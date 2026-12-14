@@ -4,15 +4,14 @@ import { MemberSidebar } from "@/components/layout/MemberSidebar";
 import { SignedInProvider } from "@/components/layout/SignedIn";
 import { ToastProvider } from "@/components/ui/Toaster";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
-import { CommandPalette } from "@/components/ui/CommandPalette";
-import { searchCommands } from "@/features/search/commands";
+import { pageCommands } from "@/features/search/commands";
+import { SearchPalette } from "@/features/search/components/SearchPalette";
 import { MemberFooter } from "@/components/layout/MemberFooter";
 import { MinimalFooter } from "@/components/layout/MinimalFooter";
 import { MemberFooterSwitch } from "@/components/layout/MemberFooterSwitch";
 import { requireViewer } from "@/lib/viewer";
-import { loadAlbums } from "./_lib/albums";
-import { loadDirectory } from "./_lib/people";
-import { loadPosts } from "./_lib/posts";
+import { UpdatesProvider } from "@/components/layout/Updates";
+import { loadUpdates } from "./_lib/notifications";
 
 /* The member frames are set in their own faces. Loading them here rather
    than in the root layout keeps them off every other page, the same way
@@ -50,13 +49,9 @@ export default async function MemberLayout({
      it. With a backend this is its answer to /users/me, asked once per
      request (see lib/viewer.ts). */
   const { role, person } = await requireViewer();
-  /* The palette's people. Read here once, not per page: a layout is not
-     rendered again when somebody moves between the pages under it. */
-  const [directory, stories, albums] = await Promise.all([
-    loadDirectory(),
-    loadPosts(),
-    loadAlbums(),
-  ]);
+  /* The palette's people, stories and albums are not read here: it asks for
+     them the first time it is opened (`SearchPalette`). */
+  const updates = await loadUpdates();
 
   return (
     <div
@@ -74,29 +69,24 @@ export default async function MemberLayout({
       <OfflineBanner />
 
       <SignedInProvider person={person}>
-        <ToastProvider>
-          <MemberSidebar role={role} />
+        <UpdatesProvider updates={updates}>
+          <ToastProvider>
+            <MemberSidebar role={role} />
 
-          <main
-            id="member-content"
-            className="max-w-page mx-auto w-full min-w-0 flex-1 px-4 pt-6 md:pt-9 md:pr-8 md:pl-30"
-          >
-            {children}
-          </main>
+            <main
+              id="member-content"
+              className="max-w-page mx-auto w-full min-w-0 flex-1 px-4 pt-6 md:pt-9 md:pr-8 md:pl-30"
+            >
+              {children}
+            </main>
 
-          <MemberFooterSwitch
-            minimal={<MinimalFooter />}
-            rich={<MemberFooter />}
-          />
-          <CommandPalette
-            commands={searchCommands(
-              role,
-              directory,
-              stories ?? [],
-              albums ?? [],
-            )}
-          />
-        </ToastProvider>
+            <MemberFooterSwitch
+              minimal={<MinimalFooter />}
+              rich={<MemberFooter />}
+            />
+            <SearchPalette pages={pageCommands(role)} />
+          </ToastProvider>
+        </UpdatesProvider>
       </SignedInProvider>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
-import Image from "next/image";
+import { Photo as Image } from "@/components/ui/Photo";
 import Link from "next/link";
 import { FolderPlus, Images, MapPin, Search, Trash2 } from "lucide-react";
 import {
@@ -25,6 +25,7 @@ import { withViewTransition } from "@/lib/viewTransition";
 import type { AlbumValues } from "../schemas";
 import { describeFailures, uploadPhotos } from "../uploadPhotos";
 import { AlbumPanel, type PhotoChanges } from "./AlbumPanel";
+import { formatDate } from "@/lib/dates";
 
 type Order = "newest" | "oldest" | "title";
 
@@ -33,13 +34,7 @@ const STAGGER_CAP = 8;
 
 /** Stored ISO, read US-ordered, the way every other date on the site is. */
 function readDate(iso: string): string {
-  if (!iso) return "";
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDate(iso, "short");
 }
 
 /** What the form changed, in the action's names; empty when nothing did. */

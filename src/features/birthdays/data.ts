@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/dates";
+
 /**
  * Birthdays, built from the people the route hands in.
  *
@@ -138,14 +140,7 @@ export function whenLabel(daysUntil: number): string {
   return `In ${daysUntil} days`;
 }
 
-const WISH_DATE = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 /** "Jan 10, 2026": when a wish was sent. */
 export function formatWishDate(iso: string): string {
-  return WISH_DATE.format(new Date(iso));
+  return formatDate(iso, "short");
 }

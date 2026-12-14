@@ -1,23 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
-import { Bell, Cake, Images, ScrollText, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
-  NOTIFICATIONS,
-  NOTIFICATIONS_READ_KEY,
-  parseRead,
+  Bell,
+  Cake,
+  FileText,
+  Heart,
+  Images,
+  ScrollText,
+  X,
+} from "lucide-react";
+import {
   timeAgo,
+  type FamilyNotification,
   type NotificationKind,
 } from "@/lib/notifications";
 import { cn } from "@/lib/cn";
 import { useNow } from "@/hooks/useNow";
-import { useStoredValue } from "@/hooks/useStoredValue";
+import { useUpdates } from "./Updates";
 
 const KIND_ICON: Record<NotificationKind, typeof Bell> = {
-  photos: Images,
+  post: ScrollText,
+  resource: FileText,
+  album: Images,
+  wish: Heart,
   birthday: Cake,
-  handover: ScrollText,
 };
 
 /** Dispatch this on window to open the drawer from anywhere on the page. */
@@ -26,40 +34,83 @@ export const OPEN_UPDATES_EVENT = "imena:open-updates";
 /**
  * The bell, and the slide-over drawer of family updates it opens.
  *
- * The badge is a real count: how many updates this member has not opened,
- * gone once they are read. A native <dialog> does the hard parts — focus
- * moves in and is trapped, Escape closes it, focus returns to the bell —
- * and the panel slides in from the right.
- *
- * Which updates are read is a per-device convenience, kept in localStorage
- * until the family service can keep it per member.
+ * The badge is how many updates are new since the reader last opened the
+ * drawer, as the backend counts them. Opening it marks them all read
+ * there; what was new stays marked for this opening, so the reader can see
+ * which they were. A native <dialog> does the hard parts: focus moves in
+ * and is trapped, Escape closes it, focus returns to the bell.
  */
 export function NotificationBell() {
   const dialog = useRef<HTMLDialogElement>(null);
-  /* Read state and "time ago" depend on this device and this moment, so
-     both come from external stores that the server renders as empty. */
-  const [rawRead, setRawRead] = useStoredValue(NOTIFICATIONS_READ_KEY, "[]");
-  const read = useMemo(() => parseRead(rawRead), [rawRead]);
+  const { updates, unread, markSeen } = useUpdates();
+  /* What was new when the drawer was opened, kept for that opening. */
+  const [fresh, setFresh] = useState(false);
   const now = useNow(60_000);
 
-  /* Other parts of the page (the dashboard's updates pill) open it too. */
+  const open = () => {
+    setFresh(unread > 0);
+    markSeen();
+    dialog.current?.showModal();
+  };
+  const openRef = useRef(open);
   useEffect(() => {
-    const open = () => dialog.current?.showModal();
-    window.addEventListener(OPEN_UPDATES_EVENT, open);
-    return () => window.removeEventListener(OPEN_UPDATES_EVENT, open);
+    openRef.current = open;
+  });
+
+  /* Other parts of the page (the footer's link) open it too. */
+  useEffect(() => {
+    const listener = () => openRef.current();
+    window.addEventListener(OPEN_UPDATES_EVENT, listener);
+    return () => window.removeEventListener(OPEN_UPDATES_EVENT, listener);
   }, []);
 
-  const unread = NOTIFICATIONS.filter((item) => !read.has(item.id)).length;
+  const items = updates?.items ?? [];
+  const upcoming = updates?.upcoming ?? [];
 
-  const markRead = (ids: string[]) => {
-    setRawRead(JSON.stringify([...new Set([...read, ...ids])]));
+  const row = (item: FamilyNotification) => {
+    const Icon = KIND_ICON[item.kind];
+    const isNew = fresh && item.unread;
+    return (
+      <li key={item.id}>
+        <Link
+          href={item.href}
+          onClick={() => dialog.current?.close()}
+          className={cn(
+            "hover:border-member-border hover:bg-member-panel flex gap-4 rounded-lg border border-transparent p-4 transition-colors",
+            isNew && "bg-member-tint/60",
+          )}
+        >
+          <span className="bg-surface text-brand shadow-menu grid size-10 shrink-0 place-items-center rounded-full">
+            <Icon aria-hidden className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="text-body-sm text-member-ink flex items-start justify-between gap-3 font-semibold">
+              {item.title}
+              {isNew ? (
+                <span className="bg-brand mt-1.5 size-2 shrink-0 rounded-full">
+                  <span className="sr-only">New</span>
+                </span>
+              ) : null}
+            </span>
+            <span className="text-caption text-muted mt-1 block font-normal">
+              {item.detail}
+            </span>
+            {item.kind === "birthday" ? null : (
+              <span className="text-caption-sm text-muted mt-2 block">
+                {now === null ? " " : timeAgo(item.at, now)}
+              </span>
+            )}
+          </span>
+        </Link>
+      </li>
+    );
   };
 
   return (
     <>
       <button
         type="button"
-        onClick={() => dialog.current?.showModal()}
+        onClick={open}
         aria-haspopup="dialog"
         aria-label={
           unread
@@ -99,19 +150,10 @@ export function NotificationBell() {
                 Family updates
               </h2>
               <p className="text-caption text-muted mt-1">
-                {unread ? `${unread} unread` : "You are all caught up"}
+                {fresh ? "New ones are marked" : "You are all caught up"}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {unread ? (
-                <button
-                  type="button"
-                  onClick={() => markRead(NOTIFICATIONS.map((item) => item.id))}
-                  className="text-brand text-caption hover:bg-member-tint rounded-full px-3 py-2 font-semibold"
-                >
-                  Mark all read
-                </button>
-              ) : null}
               <button
                 type="button"
                 autoFocus
@@ -124,57 +166,51 @@ export function NotificationBell() {
             </div>
           </header>
 
-          {NOTIFICATIONS.length === 0 ? (
-            <p className="text-body-sm text-muted p-6 text-center">
-              Nothing new. Birthdays, new stories and replies will show up here.
+          <div className="flex-1 overflow-y-auto p-4">
+            {updates === null ? (
+              <p className="text-body-sm text-muted p-2 text-center">
+                Updates could not be loaded. Try again in a moment.
+              </p>
+            ) : items.length === 0 && upcoming.length === 0 ? (
+              <p className="text-body-sm text-muted p-2 text-center">
+                Nothing new. New stories, albums, documents and wishes will show
+                up here.
+              </p>
+            ) : null}
+
+            {upcoming.length > 0 ? (
+              <section aria-labelledby="updates-upcoming">
+                <h3
+                  id="updates-upcoming"
+                  className="text-caption text-muted px-4 pt-1 pb-2 font-semibold"
+                >
+                  Coming up
+                </h3>
+                <ul className="space-y-2">{upcoming.map(row)}</ul>
+              </section>
+            ) : null}
+
+            {items.length > 0 ? (
+              <section
+                aria-labelledby="updates-recent"
+                className={cn(upcoming.length > 0 && "mt-4")}
+              >
+                <h3
+                  id="updates-recent"
+                  className="text-caption text-muted px-4 pt-1 pb-2 font-semibold"
+                >
+                  This month
+                </h3>
+                <ul className="space-y-2">{items.map(row)}</ul>
+              </section>
+            ) : null}
+          </div>
+
+          {updates?.sample ? (
+            <p className="text-caption text-muted border-member-border border-t px-6 py-4 text-center">
+              Sample updates, shown until the family service is connected.
             </p>
           ) : null}
-          <ul className="flex-1 space-y-2 overflow-y-auto p-4">
-            {NOTIFICATIONS.map((item) => {
-              const Icon = KIND_ICON[item.kind];
-              const isUnread = !read.has(item.id);
-
-              return (
-                <li key={item.id}>
-                  <Link
-                    href={item.href}
-                    onClick={() => {
-                      markRead([item.id]);
-                      dialog.current?.close();
-                    }}
-                    className={cn(
-                      "hover:border-member-border hover:bg-member-panel flex gap-4 rounded-lg border border-transparent p-4 transition-colors",
-                      isUnread && "bg-member-tint/60",
-                    )}
-                  >
-                    <span className="bg-surface text-brand shadow-menu grid size-10 shrink-0 place-items-center rounded-full">
-                      <Icon aria-hidden className="size-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="text-body-sm text-member-ink flex items-start justify-between gap-3 font-semibold">
-                        {item.title}
-                        {isUnread ? (
-                          <span className="bg-brand mt-1.5 size-2 shrink-0 rounded-full">
-                            <span className="sr-only">Unread</span>
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="text-caption text-muted mt-1 block font-normal">
-                        {item.detail}
-                      </span>
-                      <span className="text-caption-sm text-muted mt-2 block">
-                        {now === null ? " " : timeAgo(item.at, now)}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <p className="text-caption text-muted border-member-border border-t px-6 py-4 text-center">
-            Sample updates, shown until the family service is connected.
-          </p>
         </div>
       </dialog>
     </>

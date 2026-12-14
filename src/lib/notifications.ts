@@ -1,7 +1,11 @@
 import { ROUTES } from "@/constants/routes";
+import type { NotificationRead, NotificationsRead } from "@/types/wire";
+import { formatDate } from "@/lib/dates";
 
-export type NotificationKind = "photos" | "birthday" | "handover";
+export type NotificationKind =
+  "post" | "resource" | "album" | "wish" | "birthday";
 
+/** One update in the drawer, already worded. */
 export interface FamilyNotification {
   id: string;
   kind: NotificationKind;
@@ -10,47 +14,130 @@ export interface FamilyNotification {
   /** ISO date-time; shown as "2 hours ago". */
   at: string;
   href: string;
+  /** New since the reader last opened the drawer. */
+  unread: boolean;
 }
 
-/* TODO: the family service's update feed. Until it exists these are sample
-   updates, said so in the drawer, pointing at pages that really exist. */
-export const NOTIFICATIONS: FamilyNotification[] = [
-  {
-    id: "n1",
-    kind: "photos",
-    title: "New photographs in Fete memories",
-    detail: "Five pictures from the celebration were added to the album.",
-    at: "2026-10-27T08:10:00+02:00",
-    href: `${ROUTES.GALLERY}/fete-memories`,
-  },
-  {
-    id: "n2",
-    kind: "birthday",
-    title: "Bigwi's birthday is coming up",
-    detail: "Light family · 29 March. Send a wish from the dashboard.",
-    at: "2026-10-26T18:00:00+02:00",
-    href: ROUTES.DASHBOARD,
-  },
-  {
-    id: "n3",
-    kind: "handover",
-    title: "Handover notice",
-    detail: "The evening the elders passed the torch is now in the archive.",
-    at: "2026-10-24T12:30:00+02:00",
-    href: `${ROUTES.BLOGS}/the-handover-when-the-elders-passed-the-torch`,
-  },
-];
+/** The drawer's two lists, and how many are new. */
+export interface FamilyUpdates {
+  /** What happened in the last 30 days, newest first. */
+  items: FamilyNotification[];
+  /** The coming week's birthdays: coming, not new, so never unread. */
+  upcoming: FamilyNotification[];
+  unread: number;
+  /** Sample updates, in fixture mode, which say so. */
+  sample: boolean;
+}
 
-/** Where which updates have been opened is kept on this device. */
-export const NOTIFICATIONS_READ_KEY = "imena:notifications-read";
+/** HOPE, LIGHT and WIHOGORA, as the pages write them. */
+function branch(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+}
 
-/** The ids stored under NOTIFICATIONS_READ_KEY; anything unreadable is none. */
-export function parseRead(raw: string): Set<string> {
-  try {
-    return new Set(JSON.parse(raw));
-  } catch {
-    return new Set();
+function worded(item: NotificationRead): FamilyNotification {
+  const base = {
+    id: `${item.kind}-${item.id}`,
+    at: item.at,
+    unread: item.unread,
+  };
+  switch (item.kind) {
+    case "post":
+      return {
+        ...base,
+        kind: "post",
+        title: `New story: ${item.title ?? "Untitled story"}`,
+        detail: item.actor ? `By ${item.actor}` : "On the family blog",
+        href: item.slug ? `${ROUTES.BLOGS}/${item.slug}` : ROUTES.BLOGS,
+      };
+    case "resource":
+      return {
+        ...base,
+        kind: "resource",
+        title: `New document: ${item.title ?? "Untitled"}`,
+        detail: "In the family's documents",
+        href: ROUTES.RESOURCES,
+      };
+    case "album":
+      return {
+        ...base,
+        kind: "album",
+        title: `New album: ${item.title ?? "Untitled"}`,
+        detail: "In the gallery",
+        href: item.slug ? `${ROUTES.GALLERY}/${item.slug}` : ROUTES.GALLERY,
+      };
+    case "wish":
+      return {
+        ...base,
+        kind: "wish",
+        title: `${item.actor ?? "Somebody"} wished you a happy birthday`,
+        detail: "Read it with your wishes",
+        href: `${ROUTES.BIRTHDAYS}#received`,
+      };
   }
+}
+
+function when(days: number): string {
+  if (days === 0) return "is today";
+  if (days === 1) return "is tomorrow";
+  return `is in ${days} days`;
+}
+
+/** The backend's answer, worded for the drawer. */
+export function updatesFromRead(read: NotificationsRead): FamilyUpdates {
+  return {
+    items: read.items.map(worded),
+    upcoming: read.birthdays.map((birthday) => ({
+      id: `birthday-${birthday.member.id}`,
+      kind: "birthday",
+      title: `${birthday.member.display_name}'s birthday ${when(birthday.days_until)}`,
+      detail: `${branch(birthday.member.sub_family.name)} family · ${formatDate(birthday.falls_on, "dayMonth")}${birthday.wished ? " · You wished them" : ""}`,
+      at: `${birthday.falls_on}T00:00:00Z`,
+      href: ROUTES.BIRTHDAYS,
+      unread: false,
+    })),
+    unread: read.unread,
+    sample: false,
+  };
+}
+
+/** Sample updates for fixture mode, pointing at pages that really exist. */
+export function sampleUpdates(): FamilyUpdates {
+  const items: FamilyNotification[] = [
+    {
+      id: "sample-album",
+      kind: "album",
+      title: "New album: Fete memories",
+      detail: "In the gallery",
+      at: "2026-10-27T08:10:00+02:00",
+      href: `${ROUTES.GALLERY}/fete-memories`,
+      unread: true,
+    },
+    {
+      id: "sample-post",
+      kind: "post",
+      title: "New story: The handover",
+      detail: "On the family blog",
+      at: "2026-10-24T12:30:00+02:00",
+      href: `${ROUTES.BLOGS}/the-handover-when-the-elders-passed-the-torch`,
+      unread: true,
+    },
+  ];
+  return {
+    items,
+    upcoming: [
+      {
+        id: "sample-birthday",
+        kind: "birthday",
+        title: "Bigwi's birthday is in 3 days",
+        detail: "Light family · March 29",
+        at: "2026-03-29T00:00:00Z",
+        href: ROUTES.BIRTHDAYS,
+        unread: false,
+      },
+    ],
+    unread: items.length,
+    sample: true,
+  };
 }
 
 /** "just now", "3 hours ago", "2 days ago" — relative to `now`. */

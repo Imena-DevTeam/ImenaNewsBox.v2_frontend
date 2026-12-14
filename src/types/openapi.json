@@ -3174,6 +3174,49 @@
         }
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": ["notifications"],
+        "summary": "Get Notifications",
+        "description": "What happened in the family in the last 30 days that you didn't do yourself (new\nposts, documents and albums, and wishes to you), which of it is new since you last\nlooked, and the birthdays of the coming week. Reading it marks nothing.",
+        "operationId": "get_notifications_api_v1_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/seen": {
+      "post": {
+        "tags": ["notifications"],
+        "summary": "Mark Seen",
+        "description": "You've looked: everything so far is read.",
+        "operationId": "mark_seen_api_v1_notifications_seen_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": ["health"],
@@ -4075,6 +4118,112 @@
         "required": ["month", "day"],
         "title": "MonthDay",
         "description": "A birthday without its year, which only the user and admins may see."
+      },
+      "Notification": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["post", "resource", "album", "wish"],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The post's Sanity ID, or the resource's, album's or wish's ID."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "When it happened."
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread",
+            "description": "Whether it happened since you last looked."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The post's, document's or album's title; null for a wish."
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug",
+            "description": "A post's or album's slug, to link to."
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor",
+            "description": "Who did it, by display name: a wish's sender, a post's author."
+          }
+        },
+        "type": "object",
+        "required": ["kind", "id", "at", "unread"],
+        "title": "Notification",
+        "description": "Something that happened. The frontend words it; this says what and where."
+      },
+      "NotificationsRead": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "The last 30 days, newest first, at most 30. Never your own doing."
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread",
+            "description": "How many of `items` happened since you last looked."
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At",
+            "description": "When you last looked; null if never."
+          },
+          "birthdays": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingBirthday"
+            },
+            "type": "array",
+            "title": "Birthdays",
+            "description": "Other members' birthdays today or in the next 7 days, soonest first. Not counted as unread: they're coming, not new."
+          }
+        },
+        "type": "object",
+        "required": ["items", "unread", "seen_at", "birthdays"],
+        "title": "NotificationsRead"
       },
       "Page_AlbumSummary_": {
         "properties": {
