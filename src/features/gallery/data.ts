@@ -20,23 +20,39 @@ export interface PhotoMeta {
 }
 
 export interface AlbumPhoto extends PhotoMeta {
+  id: string;
   image: ImageSource;
   alt: string;
 }
 
+/**
+ * An album, as the gallery and the studio show it. `date` is the day it is
+ * of (or the day it was made), `location` its place, and `event` its
+ * description. A list's albums carry no `photos`, only `photoCount`; one
+ * album opened carries them all.
+ */
 export interface Album extends PhotoMeta {
+  id: string;
   slug: string;
   title: string;
-  /** The card's photograph, and the first one inside the album. */
-  image: ImageSource;
+  /** The card's photograph: the chosen cover, or else the first. Null for
+      an album with none yet, which the gallery does not show. */
+  image: ImageSource | null;
   alt: string;
+  coverId: string | null;
+  /** The day it is of, as chosen; empty when nobody said. `date` falls back
+      to the day it was made, for showing. */
+  takenOn: string;
+  photoCount: number;
   photos: AlbumPhoto[];
+  /** A sample album, in fixture mode, which says so. */
+  sample: boolean;
 }
 
-/* TODO: the real albums. Until the gallery API exists these are made of the
-   photographs the site already ships, with sample dates, places and names,
-   so every card, album page and lightbox has something to show. */
-const ALL_PHOTOS: AlbumPhoto[] = [
+/* The sample albums, for fixture mode (no backend): the photographs the
+   site already ships, with sample dates, places and names, so every card,
+   album page and lightbox has something to show. */
+const ALL_PHOTOS: Omit<AlbumPhoto, "id">[] = [
   {
     image: handover1,
     alt: "The family gathered at a handover celebration",
@@ -103,11 +119,11 @@ const ALL_PHOTOS: AlbumPhoto[] = [
   },
 ];
 
-const photo = (index: number): AlbumPhoto =>
-  ALL_PHOTOS[index % ALL_PHOTOS.length]!;
-
-const photosFrom = (start: number, count: number): AlbumPhoto[] =>
-  Array.from({ length: count }, (_, index) => photo(start + index));
+const photosFrom = (slug: string, start: number, count: number): AlbumPhoto[] =>
+  Array.from({ length: count }, (_, index) => ({
+    ...ALL_PHOTOS[(start + index) % ALL_PHOTOS.length]!,
+    id: `${slug}-${index}`,
+  }));
 
 const album = (
   slug: string,
@@ -115,8 +131,19 @@ const album = (
   start: number,
   count: number,
 ): Album => {
-  const cover = photo(start);
-  return { ...cover, slug, title, photos: photosFrom(start, count) };
+  const photos = photosFrom(slug, start, count);
+  const cover = photos[0]!;
+  return {
+    ...cover,
+    id: slug,
+    slug,
+    title,
+    coverId: cover.id,
+    takenOn: cover.date,
+    photoCount: photos.length,
+    photos,
+    sample: true,
+  };
 };
 
 export const FEATURED_ALBUMS: Album[] = [
@@ -128,12 +155,17 @@ export const FEATURED_ALBUMS: Album[] = [
   album("gathered-together", "Gathered together", 5, 8),
 ];
 
+/** An album with a photograph to show: the only kind the gallery shows. */
+export type ShownAlbum = Album & { image: ImageSource };
+
+/** The albums the gallery shows, leaving out those with no photographs. */
+export function shownAlbums(albums: Album[]): ShownAlbum[] {
+  return albums.filter((album): album is ShownAlbum => album.image !== null);
+}
+
 export function albumBySlug(slug: string): Album | undefined {
   return FEATURED_ALBUMS.find((item) => item.slug === slug);
 }
-
-/** The photographs the opening stage turns through: every album's cover. */
-export const FEATURED_IMAGES = FEATURED_ALBUMS;
 
 export interface Moment {
   title: string;

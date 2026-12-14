@@ -75,6 +75,16 @@ export const ENDPOINTS = {
     like: (postId: string) => `/posts/${id(postId)}/like`,
   },
 
+  albums: {
+    list: "/albums",
+    /** Read by slug; changed by id, which never changes. */
+    bySlug: (slug: string) => `/albums/${id(slug)}`,
+    byId: (albumId: string) => `/albums/${id(albumId)}`,
+    photos: (albumId: string) => `/albums/${id(albumId)}/photos`,
+    photo: (albumId: string, photoId: string) =>
+      `/albums/${id(albumId)}/photos/${id(photoId)}`,
+  },
+
   comments: {
     list: "/comments",
     one: (commentId: string) => `/comments/${id(commentId)}`,

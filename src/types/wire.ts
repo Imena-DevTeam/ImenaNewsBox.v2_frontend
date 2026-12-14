@@ -59,6 +59,12 @@ export type CommentRead = Schemas["CommentRead"];
 export type CommentCreate = Schemas["CommentCreate"];
 export type CommentUpdate = Schemas["CommentUpdate"];
 
+export type AlbumSummary = Schemas["AlbumSummary"];
+export type AlbumRead = Schemas["AlbumRead"];
+export type AlbumCreate = Schemas["AlbumCreate"];
+export type AlbumUpdate = Schemas["AlbumUpdate"];
+export type AlbumPhotoRead = Schemas["AlbumPhotoRead"];
+
 export type ResourceRead = Schemas["ResourceRead"];
 export type ResourceUpdate = Schemas["ResourceUpdate"];
 export type ResourceCategory = Schemas["ResourceCategory"];

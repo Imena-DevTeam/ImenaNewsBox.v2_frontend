@@ -10,6 +10,7 @@ import { MemberFooter } from "@/components/layout/MemberFooter";
 import { MinimalFooter } from "@/components/layout/MinimalFooter";
 import { MemberFooterSwitch } from "@/components/layout/MemberFooterSwitch";
 import { requireViewer } from "@/lib/viewer";
+import { loadAlbums } from "./_lib/albums";
 import { loadDirectory } from "./_lib/people";
 import { loadPosts } from "./_lib/posts";
 
@@ -51,9 +52,10 @@ export default async function MemberLayout({
   const { role, person } = await requireViewer();
   /* The palette's people. Read here once, not per page: a layout is not
      rendered again when somebody moves between the pages under it. */
-  const [directory, stories] = await Promise.all([
+  const [directory, stories, albums] = await Promise.all([
     loadDirectory(),
     loadPosts(),
+    loadAlbums(),
   ]);
 
   return (
@@ -87,7 +89,12 @@ export default async function MemberLayout({
             rich={<MemberFooter />}
           />
           <CommandPalette
-            commands={searchCommands(role, directory, stories ?? [])}
+            commands={searchCommands(
+              role,
+              directory,
+              stories ?? [],
+              albums ?? [],
+            )}
           />
         </ToastProvider>
       </SignedInProvider>

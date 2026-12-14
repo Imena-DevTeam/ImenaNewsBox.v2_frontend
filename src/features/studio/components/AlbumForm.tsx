@@ -1,12 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  createAlbum,
+  finishAlbumChanges,
+  openAlbum,
+  updateAlbum,
+} from "@/app/actions/albums";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toaster";
+import { ROUTES } from "@/constants/routes";
+import { reach } from "@/lib/reach";
 import { TextField } from "@/components/ui/TextField";
 import { cn } from "@/lib/cn";
 import { albumSchema, type AlbumValues } from "../schemas";
+import { describeFailures, uploadPhotos } from "../uploadPhotos";
 import { UploadDropzone } from "./UploadDropzone";
 
 const DESCRIPTION_MAX = 300;
@@ -16,24 +27,29 @@ const DESCRIPTION_MAX = 300;
  *
  * The photographs are the album, so they take the width and the details sit
  * in a rail beside them — the same shape as the post editor, for the same
- * reason: this was five fields stacked in a narrow column with the dropzone
- * last and Create below it, which put the work of the page at the bottom of
- * it.
+ * reason. The rail is sticky, so Create stays reachable while forty
+ * thumbnails scroll past.
  *
- * The rail is sticky, so Create stays reachable while forty thumbnails
- * scroll past. It reports what it would save and stops; validation is the
- * shared Zod schema, so the same rules will hold on the server when the API
- * exists.
+ * Creating is the album first, then each photograph on its own (so no
+ * request is bigger than one photograph), then the chosen cover. One that
+ * fails does not stop the rest: the page says which and why, and the album
+ * is kept, so the rest can be added from the albums page.
  */
 export function AlbumForm() {
+  const router = useRouter();
+  const toast = useToast();
   const [files, setFiles] = useState<File[]>([]);
   const [cover, setCover] = useState(0);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [progress, setProgress] = useState("");
+  /* What happened, when it was not all of it. */
+  const [outcome, setOutcome] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
 
   const {
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<AlbumValues>({
     resolver: zodResolver(albumSchema),
@@ -43,18 +59,67 @@ export function AlbumForm() {
   const description = useWatch({ control, name: "description" }) ?? "";
   const over = description.length > DESCRIPTION_MAX;
 
-  /* Chosen photographs live in the browser until the API exists, so closing
-     the tab loses the choosing as well as the typing. */
+  /* Chosen photographs live only in this tab until they are sent, so
+     closing it loses the choosing as well as the typing. */
   useEffect(() => {
     if (!isDirty && files.length === 0) return;
-    if (saved) return;
+    if (done) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty, files.length, saved]);
+  }, [isDirty, files.length, done]);
 
-  // TODO: post to the albums service and upload through signed URLs.
-  const onSubmit = handleSubmit((values) => setSaved(values.title));
+  const onSubmit = handleSubmit(async (values) => {
+    setOutcome(null);
+    setProgress("Creating the album…");
+    const created = await reach(
+      createAlbum({ ...values, description: values.description ?? "" }),
+    );
+    if (!created.ok) {
+      setProgress("");
+      setError("root", { message: created.message });
+      return;
+    }
+    if (!created.album) {
+      /* Fixture mode: nothing was stored, so there is nothing to add to. */
+      setProgress("");
+      setOutcome(created.message ?? "Nothing was stored.");
+      return;
+    }
+    const album = created.album;
+
+    const report = await uploadPhotos(album.id, files, (sent, total) =>
+      setProgress(
+        sent < total ? `Adding photograph ${sent + 1} of ${total}…` : "",
+      ),
+    );
+
+    /* The cover, when it is not the first photograph that went in. */
+    const coverAmongAdded = report.addedAt.indexOf(cover);
+    if (coverAmongAdded > 0) {
+      setProgress("Choosing the cover…");
+      const fresh = await reach(openAlbum(album.slug));
+      const coverId =
+        fresh.ok && fresh.album
+          ? fresh.album.photos[coverAmongAdded]?.id
+          : undefined;
+      if (coverId) await reach(updateAlbum(album.id, { coverId }));
+    }
+    if (report.added > 0) await reach(finishAlbumChanges(album.slug));
+    setProgress("");
+    setDone(true);
+
+    if (report.failed.length === 0) {
+      toast({
+        message: `${album.title} is in the gallery, with ${report.added} photograph${report.added === 1 ? "" : "s"}.`,
+      });
+      router.push(ROUTES.STUDIO_ALBUMS);
+      return;
+    }
+    setOutcome(
+      `${album.title} was created with ${report.added} photograph${report.added === 1 ? "" : "s"}. ${describeFailures(report.failed)} Add them from the albums page.`,
+    );
+  });
 
   return (
     <form
@@ -73,22 +138,25 @@ export function AlbumForm() {
       {/* The details, beside them rather than above them. */}
       <aside className="flex flex-col gap-6 lg:sticky lg:top-6">
         <div className="border-member-border bg-member-panel flex flex-col gap-3 rounded-md border p-5">
-          <Button variant="brand" type="submit" disabled={isSubmitting}>
-            Create album
+          <Button variant="brand" type="submit" disabled={isSubmitting || done}>
+            {isSubmitting ? "Creating…" : "Create album"}
           </Button>
 
-          {saved ? (
+          {progress ? (
+            <p role="status" className="text-body-sm text-muted">
+              {progress}
+            </p>
+          ) : errors.root?.message ? (
+            <p role="alert" className="text-body-sm text-danger">
+              {errors.root.message}
+            </p>
+          ) : outcome ? (
             <p role="status" className="text-body-sm text-member-ink">
-              &ldquo;{saved}&rdquo; is valid, with {files.length} photograph
-              {files.length === 1 ? "" : "s"}
-              {files.length > 0
-                ? ` and ${files[cover]?.name ?? "the first one"} as the cover`
-                : ""}
-              . Saving arrives with the API.
+              {outcome}
             </p>
           ) : (
             <p className="text-caption text-muted">
-              The album appears in the gallery as soon as it is created.
+              The album appears in the gallery once it has a photograph.
             </p>
           )}
         </div>
